@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="205 276 670 528" role="img" aria-label="Starnida"><defs><linearGradient id="orbit" x1="200" y1="540" x2="880" y2="540" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#25E46D" />
+<stop offset="14.3%" stop-color="#45E063" />
+<stop offset="28.6%" stop-color="#87D459" />
+<stop offset="42.9%" stop-color="#AACB4A" />
+<stop offset="57.1%" stop-color="#E5C845" />
+<stop offset="71.4%" stop-color="#EDB630" />
+<stop offset="85.7%" stop-color="#F9A726" />
+<stop offset="100%" stop-color="#FBA122" /></linearGradient></defs><ellipse cx="540" cy="540" rx="335" ry="130" transform="rotate(-20 540 540)" stroke="url(#orbit)" stroke-width="25" fill="none" /><path d="M539 280 C529 389 503 497 357 584 C464 611 511 663 539 800 C558 643 592 546 723 492 C616 471 558 412 539 280 Z" fill="#64C3EE"/><path d="M 854.80 425.42 A 335 130 -20 0 1 225.20 654.58" fill="none" stroke="url(#orbit)" stroke-width="25" stroke-linecap="butt" /></svg>
