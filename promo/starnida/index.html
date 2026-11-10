@@ -40,20 +40,10 @@ ul,ol{list-style:none}
 #s2 .stage{position:absolute;left:0;right:0;top:420rem;height:900rem;perspective:2400rem}
 #s2 .phone{position:absolute;left:50%;top:0;width:720rem;height:900rem;margin-left:-360rem;-webkit-mask-image:linear-gradient(#000 70%,transparent 96%);mask-image:linear-gradient(#000 70%,transparent 96%)}
 #s2 .phone img{width:100%;height:100%;display:block}
-#s2 .caps{position:absolute;left:0;right:0;top:1290rem;height:220rem}
-#s2 .cap{position:absolute;left:50%;width:860rem;margin-left:-430rem;text-align:center;font-size:36rem;line-height:1.4;color:var(--mist)}
-#s2 .cap b{display:block;color:#fff;font-weight:500;font-size:62rem;line-height:1.15;margin-bottom:12rem}
-#s2 .pips{position:absolute;left:0;right:0;top:1510rem;display:flex;justify-content:center;gap:14rem}
-#s2 .pips i{display:block;width:64rem;height:5rem;border-radius:5rem;background:rgba(255,255,255,.16);overflow:hidden}
-#s2 .pips i b{display:block;height:100%;background:var(--c);transform-origin:0 50%}
-#s2 .sample{position:absolute;left:0;right:0;top:1548rem;text-align:center;font-size:24rem;color:var(--ash)}
+#s2 .sample{position:absolute;left:0;right:0;top:1330rem;text-align:center;font-size:28rem;color:var(--ash)}
 .land #s2 .stage{top:190rem;height:650rem}
 .land #s2 .phone{width:520rem;height:650rem;margin-left:-260rem}
-.land #s2 .caps{top:800rem}
-.land #s2 .cap b{font-size:52rem}
-.land #s2 .cap{font-size:30rem}
-.land #s2 .pips{top:965rem}
-.land #s2 .sample{top:1000rem;font-size:21rem}
+.land .land .land .land .land #s2 .sample{top:860rem;font-size:24rem}
 
 /* serious, not boring */
 #s3 .copy{position:absolute;left:84rem;top:560rem}
@@ -116,14 +106,7 @@ ul,ol{list-style:none}
     <div class="phone"><img src="assets/screen-split.png" alt=""></div>
     <div class="phone"><img src="assets/screen-upcoming.png" alt=""></div>
   </div>
-  <div class="caps">
-    <div class="cap"><b>Home</b>What you have, and how it moves until payday.</div>
-    <div class="cap"><b>Calendar</b>Every bill and paycheck on its day.</div>
-    <div class="cap"><b>Your Split</b>Each paycheck, divided before you spend it.</div>
-    <div class="cap"><b>Upcoming</b>What is coming in the next days, in order.</div>
-  </div>
-  <div class="pips"><i class="c-sky"><b></b></i><i class="c-green"><b></b></i><i class="c-gold"><b></b></i><i class="c-orange"><b></b></i></div>
-  <p class="sample">For iPhone, in a closed beta. App screens show sample data.</p>
+  <p class="sample">Nornas is for iPhone, in a closed beta. App screens show sample data.</p>
 </div>
 
 <div class="scene" id="s3"><div class="copy">
@@ -161,7 +144,7 @@ ul,ol{list-style:none}
 <script>
 (function () {
   "use strict";
-  var DURATION = 30;
+  var DURATION = 25.7, CUT = 11, SHIFT = 4.3; // the studio is the subject: Nornas is one short beat, and everything after it is timed 4.3 s later than it plays
   var qs = new URLSearchParams(location.search);
   var W = +qs.get("w") || innerWidth, H = +qs.get("h") || innerHeight;
   var LAND = W > H, u = Math.min(W, H) / 1080;
@@ -240,7 +223,7 @@ ul,ol{list-style:none}
   for (i = 0; i < 90; i++) limb.push({ lat: (38 + rnd() * 50) * Math.PI / 180, lon: rnd() * 6.283, r: i < 14 ? .03 + rnd() * .035 : .006 + rnd() * .016 });
 
   // the camera travels forward through the stars: a slow drift, with a push at each change of scene
-  var PUSH = [[0, 1.5, 1.5], [2.85, 1.0, 1.9], [7.25, 1.0, 1.7], [15.25, .9, 1.6], [18.75, .8, 1.3], [22.45, .8, 1.3], [26.3, 1.0, 1.7]];
+  var PUSH = [[0, 1.5, 1.5], [2.85, 1.0, 1.9], [7.25, 1.0, 1.7], [10.95, .9, 1.6], [14.45, .8, 1.3], [18.15, .8, 1.3], [22.0, 1.0, 1.7]];
   function speed(t) {
     var s = .028;
     PUSH.forEach(function (p) { var x = (t - p[0]) / p[1]; if (x > -1 && x < 1) { var c = Math.cos(x * Math.PI / 2); s += p[2] * c * c * c * c; } });
@@ -361,7 +344,7 @@ ul,ol{list-style:none}
   // ---- the scenes
   var s0 = $("#s0"), s1 = $("#s1"), s2 = $("#s2"), s3 = $("#s3"), s4 = $("#s4"), s5 = $("#s5"), s6 = $("#s6");
   var lock0 = $(".lock", s0), h1 = $("h1", s1), lede = $(".lede", s1);
-  var ntitle = $(".ntitle", s2), nicon = $(".nicon", s2), nh2 = $("h2", s2), stage = $(".stage", s2), phones = $$(".phone", s2), caps = $$(".cap", s2), pips = $$(".pips i b", s2), pipsBox = $(".pips", s2), sample = $(".sample", s2);
+  var ntitle = $(".ntitle", s2), nicon = $(".nicon", s2), nh2 = $("h2", s2), stage = $(".stage", s2), phones = $$(".phone", s2), sample = $(".sample", s2);
   var h3 = $("h2", s3), p3 = $("p", s3), boring = h3._w[h3._w.length - 1];
   var h4 = $("h2", s4), ways = $$("li", s4);
   var card = $(".promise", s5), h5 = $("h2", s5), nevers = $$("li", s5), sign = $(".sign", s5);
@@ -369,15 +352,15 @@ ul,ol{list-style:none}
   ways.forEach(function (li) { li._shapes = $$("svg *", li); li._shapes.forEach(function (sh) { sh.setAttribute("pathLength", "1"); sh.style.strokeDasharray = "1 1"; }); });
   boring.parentNode.style.overflow = "visible"; // it wobbles later; the mask is put back by clip-path while it rises
 
-  var STEPS = [10.5, 11.9, 13.3]; // when the carousel moves on
 
   function seek(t) {
-    t = Math.max(0, Math.min(DURATION, t));
+    var real = Math.max(0, Math.min(DURATION, t));
+    t = real < CUT ? real : real + SHIFT;
     ctx.clearRect(0, 0, W, H);
 
     // sky
     var endIn = seg(t, 26.1, 27.3);
-    drawStars(t, 1 - .55 * endIn);
+    drawStars(real, 1 - .55 * endIn);
     drawComet(seg(t, 15.75, 18.35), t);
     if (t > 2.75 && t < 7.75) {
       var arrive = outExpo(seg(t, 2.75, 4.6)), dive = inCubic(seg(t, 6.6, 7.4));
@@ -403,34 +386,28 @@ ul,ol{list-style:none}
       fadeUp(lede, outCubic(seg(t, 4.25, 5.1)) * (1 - seg(t, 6.4, 6.75)), 36);
     }
 
-    // 2. Nornas
-    show(s2, t > 7.3 && t < 15.6);
-    if (t > 7.3 && t < 15.6) {
-      var out2 = inCubic(seg(t, 15.05, 15.55));
+    // 2. Nornas, in passing: the icon, its name, and one sweep across the four screens
+    show(s2, real > 7.3 && real < 11.3);
+    if (real > 7.3 && real < 11.3) {
+      var r = real, out2 = inCubic(seg(r, 10.75, 11.25));
       s2.style.opacity = 1 - out2; s2.style.transform = "scale(" + (1 - out2 * .12) + ")";
-      var up = inOut(seg(t, 8.75, 9.5)), th = ntitle.offsetHeight;
+      var up = inOut(seg(r, 8.45, 9.15)), th = ntitle.offsetHeight;
       var sc = lerp(1, LAND ? .4 : .52, up), y = lerp(H / 2 - th / 2 - 20 * u, (LAND ? 26 : 170) * u, up);
       ntitle.style.transform = "translateY(" + y + "px) scale(" + sc + ")";
-      var pop = spring(seg(t, 7.4, 8.5));
-      nicon.style.transform = "scale(" + pop + ") rotate(" + (1 - pop) * -18 + "deg)"; nicon.style.opacity = clamp((t - 7.4) * 8);
-      nicon.style.boxShadow = "0 0 " + 90 * u + "px rgba(116,206,241," + .28 * (1 - seg(t, 7.6, 9.2)) + ")";
-      words(nh2, t, 7.75, .08, .85);
-
-      var p = 0; STEPS.forEach(function (st) { p += inOut(seg(t, st, st + .6)); });
-      p += (t - 9.2) * .012; // never quite still
-      var enter = outExpo(seg(t, 9.05, 10.1)), spacing = (LAND ? 500 : 620) * u;
-      stage.style.transform = "translateY(" + (1 - enter) * 900 * u + "px)"; stage.style.opacity = clamp((t - 9.05) * 6);
+      var pop = spring(seg(r, 7.4, 8.5));
+      nicon.style.transform = "scale(" + pop + ") rotate(" + (1 - pop) * -18 + "deg)"; nicon.style.opacity = clamp((r - 7.4) * 8);
+      nicon.style.boxShadow = "0 0 " + 90 * u + "px rgba(116,206,241," + .28 * (1 - seg(r, 7.6, 9.0)) + ")";
+      words(nh2, r, 7.75, .08, .85);
+      var p = 3 * inOut(seg(r, 9.0, 10.95));
+      var enter = outExpo(seg(r, 8.7, 9.7)), spacing = (LAND ? 500 : 620) * u;
+      stage.style.transform = "translateY(" + (1 - enter) * 900 * u + "px)"; stage.style.opacity = clamp((r - 8.7) * 6);
       phones.forEach(function (ph, n) {
         var off = n - p, ab = Math.abs(off);
-        ph.style.transform = "translateX(" + off * spacing + "px) translateZ(" + (-ab * 420 * u) + "px) rotateY(" + (-off * 34 + Math.sin(t * 1.5 + n) * 3.5 + (1 - enter) * 40) + "deg) rotateX(" + (2 + Math.cos(t * 1.1 + n) * 1.5) + "deg)";
+        ph.style.transform = "translateX(" + off * spacing + "px) translateZ(" + (-ab * 420 * u) + "px) rotateY(" + (-off * 34 + (1 - enter) * 40) + "deg) rotateX(2deg)";
         ph.style.opacity = clamp(1.9 - ab) * lerp(1, .45, clamp(ab));
         ph.style.zIndex = 10 - Math.round(ab * 2);
-        var c = clamp(1 - ab * 2.3) * clamp((t - 9.6) * 3);
-        caps[n].style.opacity = c; caps[n].style.transform = "translateY(" + off * 70 * u + "px)";
-        var until = n < 3 ? STEPS[n] : 14.9, from = n ? STEPS[n - 1] + .3 : 9.6;
-        pips[n].style.transform = "scaleX(" + seg(t, from, until) + ")";
       });
-      pipsBox.style.opacity = sample.style.opacity = clamp((t - 9.7) * 2.5);
+      sample.style.opacity = clamp((r - 9.3) * 2.5);
     }
 
     // 3. serious does not have to be boring
