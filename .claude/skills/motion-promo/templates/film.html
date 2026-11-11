@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Film</title>
+<!-- Starter film: a ten-second vertical reel in three beats (promise, the thing itself, close).
+     Copy this file with kit.js, relief.js and render.js into the project, fill FILM below,
+     then change whatever the brand needs: this is a starting point, not a mould.
+     Open it in a browser to watch it; add ?yaw=1.2 to look at the drawing from another side. -->
+<style>
+/* @font-face{font-family:"Brand";src:url("assets/Brand-Variable.woff2") format("woff2");font-weight:100 900} */
+:root{--bg:#000;--ink:#fff;--mist:#9A9AA0;--ash:#5E5E66;--accent:#10A6FF;--card:#fff;--card-ink:#000}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
+body{color:var(--ink);font-family:"Brand","Inter",-apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding:.1em .05em .22em;margin:-.1em -.05em -.22em}
+.w>i{display:inline-block;font-style:normal;will-change:transform}
+.dot{color:var(--accent)}
+.layer{position:absolute;inset:0}
+canvas.layer{width:100%;height:100%;display:block}
+
+/* keep what matters inside 84..996 across and 150..1560 down: the apps cover the rest */
+.brand{position:absolute;left:84rem;top:150rem;font-weight:500;letter-spacing:.3em;font-size:30rem;text-transform:uppercase}
+#hook{position:absolute;left:84rem;right:84rem;top:1010rem;font-weight:200;font-size:132rem;line-height:1.05;letter-spacing:-.025em}
+#name{position:absolute;left:84rem;top:290rem;font-weight:200;font-size:140rem;line-height:1.05;letter-spacing:-.025em}
+#line{position:absolute;left:84rem;top:470rem;width:880rem;color:var(--mist);font-size:40rem;line-height:1.5}
+#stage{position:absolute;left:0;right:0;top:700rem;bottom:0;overflow:hidden;perspective:2600rem;-webkit-mask-image:linear-gradient(transparent 0,#000 5%,#000 76%,transparent 97%);mask-image:linear-gradient(transparent 0,#000 5%,#000 76%,transparent 97%)}
+#screen{position:absolute;left:0;top:0;width:760rem;height:auto;display:block;transform-origin:0 0;will-change:transform}
+#note{position:absolute;left:84rem;top:626rem;font-size:26rem;color:var(--ash)}
+
+#card{background:var(--card);color:var(--card-ink)}
+#says{position:absolute;left:84rem;top:600rem;width:912rem;font-weight:200;font-size:112rem;line-height:1.14;letter-spacing:-.02em}
+#says .fig{font-weight:500;font-variant-numeric:tabular-nums}
+.caret{display:inline-block;width:.06em;height:.9em;background:var(--accent);vertical-align:-.08em;margin-left:.05em}
+#card .brand{top:1190rem}
+#url{position:absolute;left:84rem;top:1290rem;background:var(--card-ink);color:var(--card);font-weight:600;font-size:44rem;padding:26rem 54rem;border-radius:999rem}
+#small{position:absolute;left:84rem;top:1450rem;color:var(--ash);font-size:32rem}
+</style>
+</head>
+<body>
+<canvas class="layer" id="relief"></canvas>
+<h1 id="hook"></h1>
+<h2 id="name"></h2>
+<p id="line"></p>
+<div id="stage"><img id="screen" alt=""></div>
+<p id="note"></p>
+<div class="brand" id="brand"></div>
+<div class="layer" id="card">
+  <canvas class="layer" id="relief2"></canvas>
+  <p id="says"></p>
+  <div class="brand" id="brand2"></div>
+  <div id="url"></div>
+  <p id="small"></p>
+</div>
+
+<script src="kit.js"></script>
+<script src="relief.js"></script>
+<script>
+(function () {
+  "use strict";
+  // ---- everything a new film needs to say. One entry per video; pick one with ?ep=name.
+  var FILM = {
+    brand: "Brand",
+    url: "brand.app",
+    small: "One true line about where to get it.",
+    note: "",                      // small print the screen needs, e.g. "App screens show sample data."
+    episodes: {
+      first: {
+        hook: "The promise in six words",       // beat 1, with the drawing
+        drawing: "stair",                       // a name from Relief.SHAPES, or your own function
+        name: "The thing",                      // beat 2
+        line: "One sentence on what it does for the person watching.",
+        screen: "",                             // an image in assets/ (a phone screen, a product shot); empty = the drawing stays
+        ratio: 1553 / 760,                      // the image's height / width
+        a: [.5, .15, 1.3], b: [.5, .3, 1.3],    // where the camera looks on it: x, y (fractions of the image), zoom
+        says: ["$1,406", " the one line that closes it."]   // beat 3: a figure (or "") and the rest
+      }
+    }
+  };
+  var K = Kit, W = K.W, H = K.H, u = K.u, seg = K.seg, lerp = K.lerp, E = K.ease, $ = function (s) { return document.querySelector(s); };
+  var ep = FILM.episodes[K.qs.get("ep")] || FILM.episodes[Object.keys(FILM.episodes)[0]];
+
+  var hook = $("#hook"), name = $("#name"), line = $("#line"), stage = $("#stage"), screen = $("#screen"), note = $("#note");
+  var brand = $("#brand"), card = $("#card"), says = $("#says"), brand2 = $("#brand2"), url = $("#url"), small = $("#small");
+  K.split(hook, ep.hook, { dot: true }); K.split(name, ep.name, { dot: true });
+  line.textContent = ep.line; note.textContent = FILM.note; brand.textContent = brand2.textContent = FILM.brand; url.textContent = FILM.url; small.textContent = FILM.small;
+  if (ep.screen) screen.src = "assets/" + ep.screen; else stage.style.display = "none";
+
+  var drawing = Relief.make(ep.drawing);
+  var relief = $("#relief"), relief2 = $("#relief2"), rc = relief.getContext("2d"), rc2 = relief2.getContext("2d");
+  relief.width = relief2.width = W; relief.height = relief2.height = H;
+
+  // the camera on the screen: the whole of it, then close on one detail, then across to a second
+  var PW = 760 * u, PH = PW * ep.ratio, SH = H - 700 * u;
+  function view(f) { return f ? { s: f[2], x: W / 2 - f[0] * PW * f[2], y: SH * .4 - f[1] * PH * f[2] } : { s: 1, x: (W - PW) / 2, y: 60 * u }; }
+  function mix(a, b, p) { return { s: lerp(a.s, b.s, p), x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p) }; }
+  var V0 = view(null), VA = view(ep.a), VB = view(ep.b);
+
+  K.film(10, function (t) {
+    // 1. 0-2.8 s: the drawing rises part by part while the promise arrives
+    var leave = E.inOut(seg(t, 2.0, 2.8));
+    rc.clearRect(0, 0, W, H);
+    if (ep.screen) {
+      if (leave < 1) Relief.draw(rc, drawing, t, { cx: W * .5, cy: (640 - leave * 240) * u, size: 880 * u, build: seg(t, .05, 1.7), alpha: 1 - leave, face: "#000", top: "#9A9AA0", side: "#76767C", line: 2 * u });
+    } else {
+      // no screen to show: the drawing moves down and stays as the subject of beat 2
+      Relief.draw(rc, drawing, t, { cx: W * .5, cy: (640 + leave * 560) * u, size: 880 * u, build: seg(t, .05, 1.7), alpha: 1, face: "#000", top: "#9A9AA0", side: "#76767C", line: 2 * u });
+    }
+    K.words(hook, t, .25, .075, .9, 1.95); K.show(hook, t < 2.7);
+    brand.style.opacity = K.clamp(t * 4);
+
+    // 2. 2.2-7 s: its name, one line, and the screen with a camera move
+    K.words(name, t, 2.45, .08, .85);
+    K.fade(line, E.outCubic(seg(t, 2.85, 3.6)), 34);
+    note.style.opacity = K.clamp((t - 3.2) * 2);
+    if (ep.screen) {
+      var rise = E.outExpo(seg(t, 2.15, 3.35)), v = mix(mix(V0, VA, E.inOut(seg(t, 3.7, 4.7))), VB, E.inOut(seg(t, 5.3, 6.4)));
+      screen.style.transform = "translate(" + v.x + "px," + (v.y + (1 - rise) * 1100 * u) + "px) scale(" + v.s * (1 + Math.max(0, t - 2.15) * .006) + ") rotateX(" + (1 - rise) * 24 + "deg)";
+      K.show(stage, t > 2.1);
+    }
+
+    // 3. 7-10 s: the card wipes up, one line is typed, then where to go
+    var up = E.inOut(seg(t, 7.0, 7.7));
+    K.show(card, up > 0); card.style.transform = "translateY(" + (1 - up) * 100 + "%)";
+    rc2.clearRect(0, 0, W, H);
+    if (up > 0) Relief.draw(rc2, drawing, t, { cx: W * .56, cy: 1710 * u, size: 620 * u, build: seg(t, 7.6, 9.4), face: "#fff", top: "#8A8A90", side: "#B2B2B8", line: 2 * u });
+    K.typed(says, t, 7.75, ep.says[0], ep.says[1], 30);
+    [[brand2, 8.75], [url, 8.9], [small, 9.05]].forEach(function (e) {
+      e[0].style.opacity = K.clamp((t - e[1]) * 5); e[0].style.transform = "translateY(" + (1 - E.outExpo(seg(t, e[1], e[1] + .8))) * 50 * u + "px)";
+    });
+  }, ['200 40px "Brand"', '500 40px "Brand"', '600 40px "Brand"']);
+})();
+</script>
+</body>
+</html>

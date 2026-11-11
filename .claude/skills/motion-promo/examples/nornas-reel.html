@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nornas reel</title>
+<!-- Ten-second reels for Nornas, one feature each: index.html?ep=home | calendar | split | plans | focus.
+     Deterministic: window.seek(seconds) draws any moment; render.js steps through it frame by frame.
+     Look and words are nornas.app's own: black and white, Geist ExtraLight, one celeste accent, drawings in relief lines. -->
+<style>
+@font-face{font-family:"Geist";src:url("assets/Geist-Variable.woff2") format("woff2");font-weight:100 900}
+:root{--mist:#9A9AA0;--ash:#5E5E66;--celeste:#10A6FF}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+body{color:#fff;font-family:"Geist",-apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding:.1em .05em .22em;margin:-.1em -.05em -.22em}
+.w>i{display:inline-block;font-style:normal;will-change:transform}
+.dot{color:var(--celeste)}
+.layer{position:absolute;inset:0}
+
+/* the opening: a drawing in relief lines, as the site draws its stair, with the promise at its foot */
+canvas.layer{width:100%;height:100%;display:block}
+#hook{position:absolute;left:84rem;right:84rem;top:1010rem;font-weight:200;font-size:132rem;line-height:1.05;letter-spacing:-.025em}
+
+.brand{position:absolute;left:84rem;top:150rem;display:flex;align-items:center;gap:20rem;font-weight:500;letter-spacing:.3em;font-size:30rem;text-transform:uppercase}
+.brand svg{width:50rem;height:auto;display:block}
+
+/* the feature: its name, one line, and the screen cut by the lower edge */
+#name{position:absolute;left:84rem;top:290rem;font-weight:200;font-size:140rem;line-height:1.05;letter-spacing:-.025em}
+#line{position:absolute;left:84rem;top:470rem;width:880rem;color:var(--mist);font-size:40rem;line-height:1.5}
+#stage{position:absolute;left:0;right:0;top:700rem;bottom:0;overflow:hidden;perspective:2600rem;-webkit-mask-image:linear-gradient(transparent 0,#000 5%,#000 76%,transparent 97%);mask-image:linear-gradient(transparent 0,#000 5%,#000 76%,transparent 97%)}
+#phone{position:absolute;left:0;top:0;width:760rem;height:auto;display:block;transform-origin:0 0;will-change:transform}
+#sample{position:absolute;left:84rem;top:626rem;font-size:26rem;color:var(--ash)}
+
+/* the close: the white card where the app speaks in one line */
+#day{background:#fff;color:#000}
+#typed{position:absolute;left:84rem;top:600rem;width:912rem;font-weight:200;font-size:112rem;line-height:1.14;letter-spacing:-.02em}
+#typed .fig{font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.caret{display:inline-block;width:.06em;height:.9em;background:var(--celeste);vertical-align:-.08em;margin-left:.05em}
+#day .brand{top:1190rem;color:#000}
+#url{position:absolute;left:84rem;top:1290rem;background:#000;color:#fff;font-weight:600;font-size:44rem;padding:26rem 54rem;border-radius:999rem}
+#beta{position:absolute;left:84rem;top:1450rem;color:var(--ash);font-size:32rem}
+</style>
+</head>
+<body>
+<canvas class="layer" id="relief"></canvas>
+<h1 id="hook"></h1>
+<h2 id="name"></h2>
+<p id="line"></p>
+<div id="stage"><img id="phone" alt=""></div>
+<p id="sample">App screens show sample data.</p>
+<div class="brand" id="brand"></div>
+<div class="layer" id="day">
+  <canvas class="layer" id="relief2"></canvas>
+  <p id="typed"></p>
+  <div class="brand" id="brand2"></div>
+  <div id="url">nornas.app</div>
+  <p id="beta">For iPhone. In a closed beta, with a waitlist.</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  // one feature per reel. hook, name and line are the site's words; a and b are where the camera
+  // looks on the screen (x, y as fractions of the image, then zoom); says is the app's one line.
+  var EPISODES = {
+    home:     { img: "frame-home-harbor.png", ratio: 1013 / 760, hook: "See what's left after your bills", name: "Home", line: "What you have, and how it moves until payday.", a: [.38, .17, 1.32], b: [.5, .36, 1.22], says: ["$1,406", " left after bills until Friday."] },
+    calendar: { img: "frame-calendar.png", ratio: 991 / 760, hook: "Every bill on its day", name: "Calendar", line: "Rent, cards and subscriptions in one calendar, with a reminder before each one.", a: [.68, .2, 1.34], b: [.36, .31, 1.34], says: ["$24", " a year more for streaming. The price went up."] },
+    split:    { img: "frame-split-1107.png", ratio: 1553 / 760, hook: "Each paycheck, divided before you spend it", name: "Your Split", line: "What this week's bills need, what to keep for the monthly ones, and what is yours to spend.", a: [.5, .13, 1.3], b: [.5, .245, 1.3], says: ["", "Nornas shows the split. You move the money."] },
+    plans:    { img: "frame-plan.png", ratio: 1553 / 760, hook: "Plans that happen", name: "Plans", line: "Each goal takes its share of every paycheck and tells you when it will be ready.", a: [.42, .19, 1.3], b: [.5, .32, 1.3], says: ["$190", " into Europe from this paycheck."] },
+    focus:    { img: "frame-focus-1107.png", ratio: 1553 / 760, hook: "Where it went, month by month", name: "Focus", line: "Spending in plain categories, the subscriptions you pay, the interest you could stop paying.", a: [.5, .135, 1.3], b: [.5, .25, 1.3], says: ["$312", " still to set aside for the car."] }
+  };
+  var DURATION = 10;
+  var qs = new URLSearchParams(location.search), ep = EPISODES[qs.get("ep")] || EPISODES.home;
+  var W = +qs.get("w") || innerWidth, H = +qs.get("h") || innerHeight, u = W / 1080;
+  document.documentElement.style.fontSize = u + "px";
+  var $ = function (s) { return document.querySelector(s); };
+
+  function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function seg(t, a, b) { return clamp((t - a) / (b - a)); }
+  function lerp(a, b, p) { return a + (b - a) * p; }
+  function outCubic(x) { return 1 - Math.pow(1 - x, 3); }
+  function inCubic(x) { return x * x * x; }
+  function inOut(x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function outExpo(x) { return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x); }
+
+  function split(el, text) {
+    var words = text.split(" ");
+    words.forEach(function (word, i) {
+      var w = document.createElement("span"), inner = document.createElement("i");
+      w.className = "w"; inner.textContent = word;
+      if (i === words.length - 1) { var d = document.createElement("span"); d.className = "dot"; d.textContent = "."; inner.appendChild(d); }
+      w.appendChild(inner); el.appendChild(w);
+      if (i < words.length - 1) el.appendChild(document.createTextNode(" "));
+    });
+    el._w = Array.prototype.slice.call(el.querySelectorAll(".w > i"));
+  }
+  function words(el, t, t0, stagger, dur, t1) {
+    el._w.forEach(function (w, i) {
+      var p = outExpo(seg(t, t0 + i * stagger, t0 + i * stagger + dur));
+      var q = t1 == null ? 0 : inCubic(seg(t, t1 + i * .03, t1 + i * .03 + .35));
+      w.style.transform = "translateY(" + ((1 - p) * 120 - q * 120) + "%)";
+    });
+  }
+  var MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="190 110 650 790"><g fill="currentColor" transform="translate(220.86 454.59) scale(1.01479)"><path d="M160.00,0.00 L160.00,50.00 A460,460 0 0 1 0.00,398.71 L0.00,156.43 A115,115 0 0 1 59.25,55.85 Z"/><circle cx="80.00" cy="-71.13" r="61"/><path d="M360.00,-110.86 L360.00,-40.86 A460,460 0 0 1 69.62,386.72 A500,500 0 0 0 200.00,50.00 L200.00,45.57 A115,115 0 0 1 259.25,-55.01 Z"/><circle cx="280.00" cy="-182.00" r="61"/></g><g fill="FILL" transform="translate(220.86 454.59) scale(1.01479)"><path d="M560.00,-221.72 L560.00,-31.72 A460,460 0 0 1 74.80,427.59 A500,500 0 0 0 400.00,-40.86 L400.00,-65.29 A115,115 0 0 1 459.25,-165.88 Z"/><circle cx="480.00" cy="-292.86" r="61"/></g></svg>Nornas';
+
+  // ---- drawings in relief: solids with faces in the page's own colour, so only their edges show
+  //      and what is behind stays hidden. One per feature, each built from the thing the screen shows.
+  function prism(pts, y0, y1, o) { return { pts: pts, y0: y0, y1: y1, o: o }; }
+  function box(x0, x1, z0, z1, y0, y1, o) { return prism([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y0, y1, o); }
+  var DRAWINGS = {
+    // the stair from the site: one curving flight
+    home: function () {
+      var a = [], N = 20, r1 = .45, r2 = 1.5, da = .15;
+      for (var i = 0; i < N; i++) { var p = -.9 + i * da, q = p + da; a.push(prism([[Math.cos(p) * r1, Math.sin(p) * r1], [Math.cos(p) * r2, Math.sin(p) * r2], [Math.cos(q) * r2, Math.sin(q) * r2], [Math.cos(q) * r1, Math.sin(q) * r1]], i * .1 - .03, (i + 1) * .1, i / (N - 1))); }
+      return { parts: a, yaw: 3.92, zoom: .74 };
+    },
+    // a month of days, the ones with a bill standing up
+    calendar: function () {
+      var a = [], tall = { "0,4": .34, "0,5": .2, "0,6": .46, "1,0": .22, "1,1": .16, "1,2": .28, "1,3": .5, "1,4": .34, "2,0": .2, "2,4": .34, "3,4": .34 };
+      for (var r = 0; r < 5; r++) for (var c = 0; c < 7; c++) { if (r === 4 && c > 1) continue; a.push(box(c * .4, c * .4 + .33, -r * .4, -r * .4 + .33, 0, tall[r + "," + c] || .035, (r * 7 + c) / 34)); }
+      return { parts: a, yaw: -.42, zoom: 1.02 };
+    },
+    // one paycheck, cut in four
+    split: function () {
+      var a = [], w = [.14, .56, 1.05, 1.05], h = [.3, .5, .95, .7], x = 0;
+      for (var i = 0; i < 4; i++) { a.push(box(x, x + w[i], 0, .62, 0, h[i], i / 3)); x += w[i] + .12; }
+      return { parts: a, yaw: -.5, zoom: 1.05 };
+    },
+    // paydays as steps, the goal at the top
+    plans: function () {
+      var a = [], N = 7;
+      for (var i = 0; i < N; i++) a.push(box(i * .36, i * .36 + .36, 0, .9, 0, (i + 1) * .15, i / (N + 1)));
+      a.push(box(N * .36, N * .36 + .8, 0, .9, 0, (N + 1) * .15, N / (N + 1)));
+      a.push(box(N * .36 + .5, N * .36 + .53, .43, .46, (N + 1) * .15, (N + 1) * .15 + .75, 1));
+      a.push(box(N * .36 + .53, N * .36 + .8, .43, .46, (N + 1) * .15 + .52, (N + 1) * .15 + .75, 1));
+      return { parts: a, yaw: -.55, zoom: .95 };
+    },
+    // twelve months, side by side
+    focus: function () {
+      var a = [], h = [.9, .78, .95, .74, .97, .8, 1.02, .78, .9, .93, .52, .05];
+      for (var i = 0; i < 12; i++) a.push(box(i * .27, i * .27 + .18, 0, .18, 0, h[i], i / 11));
+      return { parts: a, yaw: -.38, zoom: 1.05 };
+    }
+  };
+  var drawing = (DRAWINGS[qs.get("ep")] || DRAWINGS.home)();
+  (function () { // centre it on its own footprint and height
+    var x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, top = 0;
+    drawing.parts.forEach(function (p) { p.pts.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }); top = Math.max(top, p.y1); });
+    drawing.parts.forEach(function (p) { p.pts = p.pts.map(function (q) { return [q[0] - (x0 + x1) / 2, q[1] - (z0 + z1) / 2]; }); });
+    drawing.mid = top / 2; drawing.extent = Math.max(x1 - x0, z1 - z0, top);
+    if (qs.get("yaw")) drawing.yaw = +qs.get("yaw");
+  })();
+  // o: cx, cy, scale, build (0..1, the parts rise one after another), alpha, face, top, side
+  function drawRelief(ctx, t, o) {
+    var yaw = drawing.yaw + t * .06, pitch = .5, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), D = 7, k0 = o.scale * D / drawing.extent * drawing.zoom;
+    function turn(x, y, z) { var X = x * cy - z * sy, Z = x * sy + z * cy; return [X, y * cp + Z * sp, -y * sp + Z * cp]; }
+    function put(c) { var k = k0 / (D + c[2]); return [o.cx + c[0] * k, o.cy - c[1] * k]; }
+    var list = [];
+    drawing.parts.forEach(function (p) {
+      var g = outExpo(seg(o.build, p.o * .62, p.o * .62 + .38));
+      if (g <= 0) return;
+      var mx = 0, mz = 0; p.pts.forEach(function (q) { mx += q[0]; mz += q[1]; }); mx /= p.pts.length; mz /= p.pts.length;
+      list.push({ p: p, g: g, mx: mx, mz: mz, depth: turn(mx, p.y0 - drawing.mid, mz)[2] });
+    });
+    list.sort(function (a, b) { return b.depth - a.depth; });
+    ctx.lineJoin = "round"; ctx.lineWidth = 2 * u; ctx.fillStyle = o.face;
+    function face(corners, normal, stroke) {
+      var c = [0, 0, 0]; corners.forEach(function (v) { c[0] += v[0]; c[1] += v[1]; c[2] += v[2]; });
+      c[0] /= corners.length; c[1] /= corners.length; c[2] /= corners.length;
+      if (normal[0] * c[0] + normal[1] * c[1] + normal[2] * (c[2] + D) >= 0) return; // turned away from the eye
+      ctx.beginPath(); corners.forEach(function (v, i) { var s = put(v); if (i) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); });
+      ctx.closePath(); ctx.fill(); ctx.strokeStyle = stroke; ctx.stroke();
+    }
+    list.forEach(function (it) {
+      var p = it.p, n = p.pts.length, ya = p.y0 - drawing.mid, yb = p.y0 + (p.y1 - p.y0) * it.g - drawing.mid;
+      ctx.globalAlpha = o.alpha * clamp(it.g * 3);
+      for (var i = 0; i < n; i++) {
+        var a = p.pts[i], b = p.pts[(i + 1) % n], nx = b[1] - a[1], nz = -(b[0] - a[0]);
+        if (nx * ((a[0] + b[0]) / 2 - it.mx) + nz * ((a[1] + b[1]) / 2 - it.mz) < 0) { nx = -nx; nz = -nz; }
+        face([turn(a[0], ya, a[1]), turn(b[0], ya, b[1]), turn(b[0], yb, b[1]), turn(a[0], yb, a[1])], turn(nx, 0, nz), o.side);
+      }
+      face(p.pts.map(function (q) { return turn(q[0], yb, q[1]); }), turn(0, 1, 0), o.top);
+    });
+    ctx.globalAlpha = 1;
+  }
+  var relief = $("#relief"), relief2 = $("#relief2"), rc = relief.getContext("2d"), rc2 = relief2.getContext("2d");
+  relief.width = relief2.width = W; relief.height = relief2.height = H;
+
+  var hook = $("#hook"), name = $("#name"), line = $("#line"), stage = $("#stage"), phone = $("#phone"), sample = $("#sample");
+  var brand = $("#brand"), day = $("#day"), typed = $("#typed"), brand2 = $("#brand2"), url = $("#url"), beta = $("#beta");
+  brand.innerHTML = MARK.replace("FILL", "#48B4FF"); brand2.innerHTML = MARK.replace("FILL", "#10A6FF");
+  split(hook, ep.hook); split(name, ep.name);
+  line.textContent = ep.line; phone.src = "assets/" + ep.img;
+  var said = ep.says[0] + ep.says[1];
+
+  // the camera on the screen: whole phone, then close on one detail, then across to a second
+  var PW = 760 * u, PH = PW * ep.ratio, SH = H - 700 * u;
+  function view(f) { return f ? { s: f[2], x: W / 2 - f[0] * PW * f[2], y: SH * .4 - f[1] * PH * f[2] } : { s: 1, x: (W - PW) / 2, y: 60 * u }; }
+  var V0 = view(null), VA = view(ep.a), VB = view(ep.b);
+  function mix(a, b, p) { return { s: lerp(a.s, b.s, p), x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p) }; }
+
+  function seek(t) {
+    t = Math.max(0, Math.min(DURATION, t));
+
+    // the drawing and the promise
+    var leave = inOut(seg(t, 2.0, 2.8));
+    rc.clearRect(0, 0, W, H);
+    if (leave < 1) drawRelief(rc, t, { cx: W * .5, cy: (640 - leave * 240) * u, scale: 880 * u, build: seg(t, .05, 1.7), alpha: 1 - leave, face: "#000", top: "#9A9AA0", side: "#76767C" });
+    words(hook, t, .25, .075, .9, 1.95);
+    hook.style.visibility = t < 2.7 ? "visible" : "hidden";
+    brand.style.opacity = clamp(t * 4);
+
+    // the feature
+    words(name, t, 2.45, .08, .85);
+    var lp = outCubic(seg(t, 2.85, 3.6));
+    line.style.opacity = lp; line.style.transform = "translateY(" + (1 - lp) * 34 * u + "px)";
+    var rise = outExpo(seg(t, 2.15, 3.35));
+    var v = mix(mix(V0, VA, inOut(seg(t, 3.7, 4.7))), VB, inOut(seg(t, 5.3, 6.4)));
+    var drift = 1 + Math.max(0, t - 2.15) * .006;
+    phone.style.transform = "translate(" + v.x + "px," + (v.y + (1 - rise) * 1100 * u) + "px) scale(" + v.s * drift + ") rotateX(" + (1 - rise) * 24 + "deg)";
+    stage.style.visibility = t > 2.1 ? "visible" : "hidden";
+    sample.style.opacity = clamp((t - 3.2) * 2);
+
+    // the white card
+    var card = inOut(seg(t, 7.0, 7.7));
+    day.style.visibility = card > 0 ? "visible" : "hidden";
+    day.style.transform = "translateY(" + (1 - card) * 100 + "%)";
+    rc2.clearRect(0, 0, W, H);
+    if (card > 0) drawRelief(rc2, t, { cx: W * .56, cy: 1710 * u, scale: 620 * u, build: seg(t, 7.6, 9.4), alpha: 1, face: "#fff", top: "#8A8A90", side: "#B2B2B8" });
+    var n = Math.round(seg(t, 7.75, 7.75 + said.length / 30) * said.length), fig = ep.says[0];
+    typed.innerHTML = '<span class="fig">' + said.slice(0, Math.min(n, fig.length)) + "</span>" + (n > fig.length ? said.slice(fig.length, n) : "") +
+      '<span class="caret" style="opacity:' + (n < said.length || Math.floor((t - 7.75) / .55) % 2 === 0 ? 1 : 0) + '"></span>';
+    [[brand2, 8.75], [url, 8.9], [beta, 9.05]].forEach(function (e) {
+      var p = outExpo(seg(t, e[1], e[1] + .8));
+      e[0].style.opacity = clamp((t - e[1]) * 5); e[0].style.transform = "translateY(" + (1 - p) * 50 * u + "px)";
+    });
+  }
+  window.seek = seek;
+  window.DURATION = DURATION;
+  var imgs = Array.prototype.slice.call(document.images);
+  window.ready = Promise.all([document.fonts.load('200 40px "Geist"'), document.fonts.load('500 40px "Geist"'), document.fonts.load('600 40px "Geist"')].concat(imgs.map(function (im) { return im.decode().catch(function () {}); }))).then(function () { seek(0); });
+  if (!qs.has("render")) window.ready.then(function () { var t0 = performance.now(); (function tick(now) { seek(((now - t0) / 1000) % DURATION); requestAnimationFrame(tick); })(t0); });
+})();
+</script>
+</body>
+</html>
