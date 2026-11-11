@@ -85,13 +85,24 @@ window.Relief = (function () {
        face     the colour of the page behind it ("#000" on black, "#fff" on white)
        top, side  line colours for the top faces and the standing ones (top a little brighter)
        line     line width in canvas pixels (2 * u reads well at 1080 wide)
-       turn     radians per second (default .06; 0 to hold it still) */
+       turn     radians per second (default .06; never 0: nothing stops)
+       chaos    0..1, how far the parts are knocked out of place: 1 scattered, tilted and sunk,
+                0 in order. Animate it from 1 to 0 to show a mess being put right. */
   function draw(ctx, d, t, o) {
     var yaw = d.yaw + t * (o.turn == null ? .06 : o.turn), pitch = .5, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), D = 7, k0 = o.size * D / d.extent * d.zoom;
     function turn(x, y, z) { var X = x * cy - z * sy, Z = x * sy + z * cy; return [X, y * cp + Z * sp, -y * sp + Z * cp]; }
     function put(c) { var k = k0 / (D + c[2]); return [o.cx + c[0] * k, o.cy - c[1] * k]; }
-    var list = [];
-    d.parts.forEach(function (p) {
+    var list = [], chaos = o.chaos || 0;
+    d.parts.forEach(function (p, index) {
+      if (chaos > 0) { // each part gets its own fixed push, turn and sink, plus a shiver
+        var h1 = Math.sin(index * 12.9898) * 43758.5453, h2 = Math.sin(index * 78.233) * 12345.678, h3 = Math.sin(index * 39.425) * 9876.543;
+        h1 -= Math.floor(h1); h2 -= Math.floor(h2); h3 -= Math.floor(h3);
+        var ox = (h1 - .5) * .5 * d.extent * chaos, oz = (h2 - .5) * .5 * d.extent * chaos, rot = (h3 - .5) * 1.6 * chaos + Math.sin(t * 2.3 + index) * .05 * chaos;
+        var qx = 0, qz = 0; p.pts.forEach(function (q) { qx += q[0]; qz += q[1]; }); qx /= p.pts.length; qz /= p.pts.length;
+        var cr = Math.cos(rot), sr = Math.sin(rot);
+        p = { o: p.o, y0: p.y0 * (1 - chaos), y1: p.y0 * (1 - chaos) + (p.y1 - p.y0) * (1 - .55 * h1 * chaos),
+          pts: p.pts.map(function (q) { var x = q[0] - qx, z = q[1] - qz; return [qx + ox + x * cr - z * sr, qz + oz + x * sr + z * cr]; }) };
+      }
       var g = outExpo(clamp((o.build - p.o * .62) / .38));
       if (g <= 0) return;
       var mx = 0, mz = 0; p.pts.forEach(function (q) { mx += q[0]; mz += q[1]; }); mx /= p.pts.length; mz /= p.pts.length;

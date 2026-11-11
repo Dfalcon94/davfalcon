@@ -4,6 +4,8 @@ Un dibujo en relieve es un conjunto de sólidos cuyas caras tienen el color del 
 
 El motor está en `templates/relief.js`.
 
+Es un recurso opcional. Nació para una marca que ya dibujaba así en su web; úsalo cuando encaje con la identidad del producto o cuando el brief lo pida, y no lo pongas por costumbre. Si la marca tiene otro recurso gráfico, ese va primero.
+
 ## Elegir el dibujo
 
 El dibujo representa la idea del video, no la decora. Parte de lo que muestra la pantalla o de la metáfora de la frase:
@@ -36,9 +38,21 @@ Relief.draw(ctx, drawing, t, {
 ```
 
 - Sobre fondo claro se invierte: `face: "#fff"`, `top: "#8A8A90"`, `side: "#B2B2B8"`.
-- Los grises salen de la web de la marca (los tonos de texto secundario suelen servir). Las líneas nunca son blanco puro ni del color de acento.
+- En `film.html` los colores de las líneas son variables de `:root` (`--line-top`, `--line-side` y las dos de la tarjeta). Los grises salen de la web de la marca (los tonos de texto secundario suelen servir). Las líneas nunca son blanco puro ni del color de acento.
 - En vertical, el dibujo de apertura ocupa unos 880 rem de ancho en el tercio superior, con el titular debajo. En el cierre vuelve en pequeño (unos 620 rem) abajo.
 - Limpia el canvas en cada cuadro antes de dibujar.
+- El dibujo gira siempre un poco (`turn`); no lo pares.
+
+## Contar el problema con el dibujo
+
+`chaos` saca las piezas de su sitio: con 1 están desparramadas, giradas y hundidas, y tiemblan; con 0 están en orden. Animado de 1 a 0 justo cuando entra el producto, el dibujo cuenta la historia entera: el desorden es el problema y el orden es la solución.
+
+```js
+var order = Kit.ease.over(Kit.seg(t, fix - .05, fix + .5));   // fix: el segundo en que llega el producto
+Relief.draw(ctx, drawing, t, { /* … */ chaos: 1 - order });
+```
+
+Así lo hace `templates/film.html`: el dibujo sube desordenado durante la atención y el problema, se ordena al llegar el producto, y vuelve ya ordenado en el cierre. Con mucho desorden las piezas se pisan unas a otras; es parte del efecto.
 
 ## Crear un dibujo nuevo
 

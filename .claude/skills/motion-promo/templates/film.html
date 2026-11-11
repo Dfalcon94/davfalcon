@@ -3,47 +3,65 @@
 <head>
 <meta charset="utf-8">
 <title>Film</title>
-<!-- Starter film: a ten-second vertical reel in three beats (promise, the thing itself, close).
-     Copy this file with kit.js, relief.js and render.js into the project, fill FILM below,
-     then change whatever the brand needs: this is a starting point, not a mould.
-     Open it in a browser to watch it; add ?yaw=1.2 to look at the drawing from another side. -->
+<!-- Starter film. The story is always the same four beats:
+       1 grab attention   2 show the problem   3 the product fixes it   4 finish with the payoff
+     and it comes in four lengths: film.html?len=10 | 15 | 20 | 30 (at 10 the hook is the problem).
+     Copy this file with kit.js, relief.js and render.js into the project, fill FILM below, set the
+     brand's colours and type, then change whatever the product needs: it is a starting point, not a mould.
+     Open it in a browser to watch it. render.js lists any line that is on screen too briefly. -->
 <style>
 /* @font-face{font-family:"Brand";src:url("assets/Brand-Variable.woff2") format("woff2");font-weight:100 900} */
-:root{--bg:#000;--ink:#fff;--mist:#9A9AA0;--ash:#5E5E66;--accent:#10A6FF;--card:#fff;--card-ink:#000}
+:root{--bg:#000;--ink:#fff;--mist:#9A9AA0;--ash:#5E5E66;--accent:#10A6FF;--card:#fff;--card-ink:#000;--line-top:#9A9AA0;--line-side:#76767C;--card-line-top:#8A8A90;--card-line-side:#B2B2B8}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
 body{color:var(--ink);font-family:"Brand","Inter",-apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2,p{margin:0}
-.w{display:inline-block;overflow:hidden;vertical-align:top;padding:.1em .05em .22em;margin:-.1em -.05em -.22em}
-.w>i{display:inline-block;font-style:normal;will-change:transform}
-.dot{color:var(--accent)}
 .layer{position:absolute;inset:0}
 canvas.layer{width:100%;height:100%;display:block}
 
-/* keep what matters inside 84..996 across and 150..1560 down: the apps cover the rest */
+/* vertical: keep what matters inside 84..996 across and 150..1560 down; the apps cover the rest */
 .brand{position:absolute;left:84rem;top:150rem;font-weight:500;letter-spacing:.3em;font-size:30rem;text-transform:uppercase}
-#hook{position:absolute;left:84rem;right:84rem;top:1010rem;font-weight:200;font-size:132rem;line-height:1.05;letter-spacing:-.025em}
-#name{position:absolute;left:84rem;top:290rem;font-weight:200;font-size:140rem;line-height:1.05;letter-spacing:-.025em}
-#line{position:absolute;left:84rem;top:470rem;width:880rem;color:var(--mist);font-size:40rem;line-height:1.5}
-#stage{position:absolute;left:0;right:0;top:700rem;bottom:0;overflow:hidden;perspective:2600rem;-webkit-mask-image:linear-gradient(transparent 0,#000 5%,#000 76%,transparent 97%);mask-image:linear-gradient(transparent 0,#000 5%,#000 76%,transparent 97%)}
-#screen{position:absolute;left:0;top:0;width:760rem;height:auto;display:block;transform-origin:0 0;will-change:transform}
+.big{position:absolute;left:84rem;right:84rem;top:1010rem;font-weight:200;font-size:128rem;line-height:1.05;letter-spacing:-.025em}
+.plain .big{top:640rem}
+.name{position:absolute;left:84rem;top:290rem;font-weight:200;font-size:132rem;line-height:1.05;letter-spacing:-.025em;white-space:nowrap}
+.line{position:absolute;left:84rem;top:466rem;width:880rem;color:var(--mist);font-size:40rem;line-height:1.5}
 #note{position:absolute;left:84rem;top:626rem;font-size:26rem;color:var(--ash)}
+#stage{position:absolute;left:0;right:0;top:700rem;bottom:0;overflow:hidden;perspective:2600rem;-webkit-mask-image:linear-gradient(transparent 0,#000 5%,#000 76%,transparent 97%);mask-image:linear-gradient(transparent 0,#000 5%,#000 76%,transparent 97%)}
+.shot{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.shot img{position:absolute;left:0;top:0;width:100%;height:auto;display:block}
+/* a browser window around a web screenshot */
+.shot.browser{border-radius:22rem;overflow:hidden;background:#1b1b1f;box-shadow:0 0 0 1.5rem rgba(255,255,255,.14)}
+.shot.browser::before{content:"";position:absolute;left:26rem;top:22rem;width:14rem;height:14rem;border-radius:50%;background:#5a5a62;box-shadow:24rem 0 0 #5a5a62,48rem 0 0 #5a5a62}
+.shot.browser::after{content:"";position:absolute;left:25%;right:25%;top:14rem;height:30rem;border-radius:15rem;background:rgba(255,255,255,.08)}
+.shot.browser img{top:58rem}
 
 #card{background:var(--card);color:var(--card-ink)}
-#says{position:absolute;left:84rem;top:600rem;width:912rem;font-weight:200;font-size:112rem;line-height:1.14;letter-spacing:-.02em}
+#says{position:absolute;left:84rem;top:600rem;width:912rem;font-weight:200;font-size:108rem;line-height:1.14;letter-spacing:-.02em}
 #says .fig{font-weight:500;font-variant-numeric:tabular-nums}
-.caret{display:inline-block;width:.06em;height:.9em;background:var(--accent);vertical-align:-.08em;margin-left:.05em}
 #card .brand{top:1190rem}
 #url{position:absolute;left:84rem;top:1290rem;background:var(--card-ink);color:var(--card);font-weight:600;font-size:44rem;padding:26rem 54rem;border-radius:999rem}
 #small{position:absolute;left:84rem;top:1450rem;color:var(--ash);font-size:32rem}
+
+/* horizontal: words on the left, the screen on the right */
+.land .brand{left:120rem;top:90rem}
+.land .big{left:120rem;right:auto;width:900rem;top:560rem;font-size:112rem}
+.land.plain .big{top:330rem;width:1500rem}
+.land .name{left:120rem;top:300rem;font-size:112rem}
+.land .line{left:120rem;top:460rem;width:700rem;font-size:36rem}
+.land #note{left:120rem;top:960rem}
+.land #stage{left:900rem;top:0}
+.land #says{left:120rem;top:250rem;width:1200rem}
+.land #card .brand{top:700rem}
+.land #url{left:120rem;top:780rem}
+.land #small{left:120rem;top:930rem}
 </style>
 </head>
 <body>
 <canvas class="layer" id="relief"></canvas>
-<h1 id="hook"></h1>
-<h2 id="name"></h2>
-<p id="line"></p>
-<div id="stage"><img id="screen" alt=""></div>
+<h1 class="big" id="hook"></h1>
+<h1 class="big" id="problem"></h1>
+<div id="copy"></div>
+<div id="stage"></div>
 <p id="note"></p>
 <div class="brand" id="brand"></div>
 <div class="layer" id="card">
@@ -59,76 +77,127 @@ canvas.layer{width:100%;height:100%;display:block}
 <script>
 (function () {
   "use strict";
-  // ---- everything a new film needs to say. One entry per video; pick one with ?ep=name.
+  // ---- everything a new film needs to say. One entry per video; pick one with ?ep=name, a length with ?len=15.
   var FILM = {
     brand: "Brand",
     url: "brand.app",
-    small: "One true line about where to get it.",
-    note: "",                      // small print the screen needs, e.g. "App screens show sample data."
+    small: "One true line on where to get it.",
+    note: "",                 // small print the screens need, e.g. "App screens show sample data."
+    length: 10,               // 10, 15, 20 or 30 seconds
+    pointer: "touch",         // "touch" for phone and tablet apps, "cursor" for web and desktop, "" for none
+    frame: "",                // "browser" puts a browser window around web screenshots; "" for images that bring their own frame
+    drawing: "stair",         // a relief drawing (a name from Relief.SHAPES or your own function), or "" for none
+    overshoot: 1,             // how far arrivals pass their mark: 0 none, 1 slight (4%), 1.7 lively (10%)
     episodes: {
       first: {
-        hook: "The promise in six words",       // beat 1, with the drawing
-        drawing: "stair",                       // a name from Relief.SHAPES, or your own function
-        name: "The thing",                      // beat 2
-        line: "One sentence on what it does for the person watching.",
-        screen: "",                             // an image in assets/ (a phone screen, a product shot); empty = the drawing stays
-        ratio: 1553 / 760,                      // the image's height / width
-        a: [.5, .15, 1.3], b: [.5, .3, 1.3],    // where the camera looks on it: x, y (fractions of the image), zoom
-        says: ["$1,406", " the one line that closes it."]   // beat 3: a figure (or "") and the rest
+        hook: "Stop guessing what is left",                 // 1. grabs attention. At 10 s it must also name the problem.
+        problem: "Bills land before you see them coming",   // 2. the problem, in the customer's words (used from 15 s up)
+        screens: [                                          // 3. the product fixes it: one screen per ~5 s
+          { name: "The thing", line: "One short line on what it does.",
+            img: "",                                        // an image in assets/; "" keeps the drawing as the subject
+            after: "",                                      // the same screen after the tap, if there is one
+            ratio: 1553 / 760,                              // height / width of the image
+            a: [.5, .15, 1.3], b: [.5, .3, 1.3],            // where the camera looks: x, y (fractions of the image), zoom
+            tap: null }                                     // [x, y] on the image to press, or null
+        ],
+        says: ["$1,406", " left until Friday."]             // 4. the payoff: what the person gets. A figure (or "") and the rest.
       }
     }
   };
   var K = Kit, W = K.W, H = K.H, u = K.u, seg = K.seg, lerp = K.lerp, E = K.ease, $ = function (s) { return document.querySelector(s); };
   var ep = FILM.episodes[K.qs.get("ep")] || FILM.episodes[Object.keys(FILM.episodes)[0]];
+  K.setOvershoot(FILM.overshoot);
 
-  var hook = $("#hook"), name = $("#name"), line = $("#line"), stage = $("#stage"), screen = $("#screen"), note = $("#note");
+  // ---- the four beats, by length. Each is [starts, the next one starts]; beats overlap as one leaves and the next arrives.
+  var PLANS = {
+    10: { hook: [0, 2.95], problem: null, fix: [2.8, 6.95], payoff: [6.8, 10] },
+    15: { hook: [0, 2.9], problem: [2.75, 6.1], fix: [5.95, 11.0], payoff: [10.85, 15] },
+    20: { hook: [0, 3.1], problem: [2.95, 6.9], fix: [6.75, 15.2], payoff: [15.05, 20] },
+    30: { hook: [0, 3.4], problem: [3.25, 8.4], fix: [8.25, 23.2], payoff: [23.05, 30] }
+  };
+  var LEN = PLANS[K.qs.get("len")] ? +K.qs.get("len") : FILM.length, P = PLANS[LEN];
+
+  var hook = $("#hook"), problem = $("#problem"), copy = $("#copy"), stage = $("#stage"), note = $("#note");
   var brand = $("#brand"), card = $("#card"), says = $("#says"), brand2 = $("#brand2"), url = $("#url"), small = $("#small");
-  K.split(hook, ep.hook, { dot: true }); K.split(name, ep.name, { dot: true });
-  line.textContent = ep.line; note.textContent = FILM.note; brand.textContent = brand2.textContent = FILM.brand; url.textContent = FILM.url; small.textContent = FILM.small;
-  if (ep.screen) screen.src = "assets/" + ep.screen; else stage.style.display = "none";
-
-  var drawing = Relief.make(ep.drawing);
+  K.split(hook, ep.hook, { dot: true }); K.split(problem, ep.problem || "", { dot: true });
+  note.textContent = FILM.note; brand.textContent = brand2.textContent = FILM.brand; url.textContent = FILM.url; small.textContent = FILM.small;
+  var drawing = FILM.drawing ? Relief.make(FILM.drawing) : null;
+  if (!drawing) document.body.classList.add("plain");
   var relief = $("#relief"), relief2 = $("#relief2"), rc = relief.getContext("2d"), rc2 = relief2.getContext("2d");
   relief.width = relief2.width = W; relief.height = relief2.height = H;
+  var css = getComputedStyle(document.documentElement), ink = function (n) { return css.getPropertyValue(n).trim(); };
 
-  // the camera on the screen: the whole of it, then close on one detail, then across to a second
-  var PW = 760 * u, PH = PW * ep.ratio, SH = H - 700 * u;
-  function view(f) { return f ? { s: f[2], x: W / 2 - f[0] * PW * f[2], y: SH * .4 - f[1] * PH * f[2] } : { s: 1, x: (W - PW) / 2, y: 60 * u }; }
+  // ---- the screens of beat 3: each gets an equal share of the beat, its own words and its own camera move
+  var SX = K.LAND ? 900 * u : 0, SY = K.LAND ? 0 : 700 * u, SW = W - SX, SH = H - SY, bar = FILM.frame === "browser" ? 58 * u : 0;
+  var PW = (FILM.frame === "browser" ? (K.LAND ? 940 : 980) : (K.LAND ? 560 : 760)) * u;
+  var share = (P.fix[1] - P.fix[0]) / ep.screens.length;
+  var screens = ep.screens.map(function (s, i) {
+    var name = document.createElement("h2"), line = document.createElement("p"); name.className = "name"; line.className = "line";
+    K.split(name, s.name, { dot: true }); line.textContent = s.line; copy.appendChild(name); copy.appendChild(line);
+    var shot = null, after = null, PH = PW * s.ratio + bar;
+    if (s.img) {
+      shot = document.createElement("div"); shot.className = "shot" + (FILM.frame === "browser" ? " browser" : ""); shot.style.width = PW + "px"; shot.style.height = PH + "px";
+      var im = new Image(); im.src = "assets/" + s.img; shot.appendChild(im);
+      if (s.after) { after = new Image(); after.src = "assets/" + s.after; shot.appendChild(after); }
+      stage.appendChild(shot);
+    }
+    function view(f) {
+      if (!f) return { s: 1, x: (SW - PW) / 2, y: K.LAND && PH < SH ? (SH - PH) / 2 : (K.LAND ? 110 : 60) * u };
+      var y = SH * .4 - (bar + f[1] * (PH - bar)) * f[2];
+      if (PH * f[2] < SH) y = K.LAND ? (SH - PH * f[2]) / 2 : Math.max(y, 50 * u);   // a short image that fits is never pushed off the top
+      return { s: f[2], x: SW / 2 - f[0] * PW * f[2], y: y };
+    }
+    var s0 = P.fix[0] + i * share, s1 = s0 + share + (i < ep.screens.length - 1 ? .15 : 0);
+    var e0 = s0 + (i === 0 && drawing ? .45 : .1), out = s1 - K.OUT, two = out - e0 >= 7.5;
+    var tA = e0 + .9, tB = two ? tA + .8 + (out - tA - 1.6) / 2 : null, last = two ? view(s.b) : view(s.a), tap = s.tap ? (two ? tB : tA) + .8 + .45 : null;
+    if (shot) { K.check("screen " + (i + 1) + ", first detail", tA + .8, two ? tB : out); if (two) K.check("screen " + (i + 1) + ", second detail", tB + .8, out); if (tap && s.after) K.check("screen " + (i + 1) + ", after the tap", tap + .35, out); }
+    return { s: s, name: name, line: line, shot: shot, after: after, PH: PH, V0: view(null), VA: view(s.a), VB: view(s.b), last: last, e0: e0, out: out, tA: tA, tB: tB, tap: tap, words: s.line.split(" ").length };
+  });
   function mix(a, b, p) { return { s: lerp(a.s, b.s, p), x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p) }; }
-  var V0 = view(null), VA = view(ep.a), VB = view(ep.b);
+  var finger = FILM.pointer && screens.some(function (s) { return s.tap; }) ? K.pointer(FILM.pointer) : null;
 
-  K.film(10, function (t) {
-    // 1. 0-2.8 s: the drawing rises part by part while the promise arrives
-    var leave = E.inOut(seg(t, 2.0, 2.8));
+  K.film(LEN, function (t) {
+    var f0 = P.fix[0], p0 = P.payoff[0];
+
+    // 1 and 2. Attention, then the problem. The drawing stands for it: its parts rise knocked out of place.
+    K.words(hook, t, .1, P.hook[1] - K.OUT, "hook");
+    if (P.problem) K.words(problem, t, P.problem[0] + .1, P.problem[1] - K.OUT, "problem"); else K.show(problem, false);
     rc.clearRect(0, 0, W, H);
-    if (ep.screen) {
-      if (leave < 1) Relief.draw(rc, drawing, t, { cx: W * .5, cy: (640 - leave * 240) * u, size: 880 * u, build: seg(t, .05, 1.7), alpha: 1 - leave, face: "#000", top: "#9A9AA0", side: "#76767C", line: 2 * u });
-    } else {
-      // no screen to show: the drawing moves down and stays as the subject of beat 2
-      Relief.draw(rc, drawing, t, { cx: W * .5, cy: (640 + leave * 560) * u, size: 880 * u, build: seg(t, .05, 1.7), alpha: 1, face: "#000", top: "#9A9AA0", side: "#76767C", line: 2 * u });
+    if (drawing) {
+      // 3 begins: the product arrives and the parts fall into order, then make room (or stay, if there is no screen to show)
+      var order = E.over(seg(t, f0 - .05, f0 + .5)), away = screens[0].shot ? E.inOut(seg(t, f0 + .35, f0 + 1.0)) : 0, down = screens[0].shot ? 0 : E.inOut(seg(t, f0, f0 + .8));
+      if (away < 1 && t < p0 + .7) Relief.draw(rc, drawing, t, { cx: K.LAND ? W * .72 : W * .5, cy: K.LAND ? H * .5 : (lerp(520, 640, order) - away * 240 + down * 560) * u, size: (K.LAND ? 760 : lerp(700, 880, order)) * u,
+        build: seg(t, .05, 1.3), chaos: 1 - order, alpha: 1 - away, face: ink("--bg"), top: ink("--line-top"), side: ink("--line-side"), line: 2 * u });
     }
-    K.words(hook, t, .25, .075, .9, 1.95); K.show(hook, t < 2.7);
-    brand.style.opacity = K.clamp(t * 4);
+    brand.style.opacity = K.clamp(t * 4); brand.style.transform = K.alive(t, 2.2, 1);
 
-    // 2. 2.2-7 s: its name, one line, and the screen with a camera move
-    K.words(name, t, 2.45, .08, .85);
-    K.fade(line, E.outCubic(seg(t, 2.85, 3.6)), 34);
-    note.style.opacity = K.clamp((t - 3.2) * 2);
-    if (ep.screen) {
-      var rise = E.outExpo(seg(t, 2.15, 3.35)), v = mix(mix(V0, VA, E.inOut(seg(t, 3.7, 4.7))), VB, E.inOut(seg(t, 5.3, 6.4)));
-      screen.style.transform = "translate(" + v.x + "px," + (v.y + (1 - rise) * 1100 * u) + "px) scale(" + v.s * (1 + Math.max(0, t - 2.15) * .006) + ") rotateX(" + (1 - rise) * 24 + "deg)";
-      K.show(stage, t > 2.1);
-    }
+    // 3. The product fixes it: its name, one line, the screen, and a camera that goes to the detail that matters.
+    note.style.opacity = K.clamp((t - f0 - .8) * 2) * (1 - seg(t, p0, p0 + .3));
+    var touch = null;
+    screens.forEach(function (c) {
+      K.words(c.name, t, c.e0, c.out, "name: " + c.s.name);
+      K.block(c.line, t, c.e0 + .2, c.out, "line: " + c.s.name, { words: c.words, dist: 34 });
+      if (!c.shot) return;
+      var rise = K.enter(t, c.e0, .6), gone = K.exit(t, c.out);
+      var v = mix(c.V0, c.VA, E.inOut(seg(t, c.tA, c.tA + .8))); if (c.tB) v = mix(v, c.VB, E.inOut(seg(t, c.tB, c.tB + .8)));
+      var dip = c.tap ? K.press(t, c.tap) : 0, k = v.s * (1 + Math.max(0, t - c.e0) * .005) * (1 - .012 * dip);
+      c.shot.style.transform = "translate(" + v.x + "px," + (v.y + (1 - rise) * 1100 * u + gone * 500 * u) + "px) scale(" + k + ") rotateX(" + (1 - rise) * 24 + "deg)";
+      c.shot.style.opacity = 1 - gone; K.show(c.shot, t >= c.e0 && t < c.out + K.OUT);
+      if (c.after) c.after.style.opacity = c.tap ? E.soft(seg(t, c.tap + .1, c.tap + .35)) : 0;
+      if (c.tap && finger) {
+        var x = SX + c.last.x + c.s.tap[0] * PW * c.last.s, y = SY + c.last.y + (bar + c.s.tap[1] * (c.PH - bar)) * c.last.s;
+        if (t > c.tap - 1.3 && t < c.tap + 1) touch = [{ t: c.tap - .8, x: x + 260 * u, y: y + 520 * u }, { t: c.tap, x: x, y: y, tap: true }];
+      }
+    });
+    if (finger) { if (touch) K.point(finger, t, touch); else finger.style.opacity = 0; }
 
-    // 3. 7-10 s: the card wipes up, one line is typed, then where to go
-    var up = E.inOut(seg(t, 7.0, 7.7));
+    // 4. The payoff: the card wipes up, the result is typed, then where to go. The drawing returns, in order.
+    var up = E.inOut(seg(t, p0, p0 + .6));
     K.show(card, up > 0); card.style.transform = "translateY(" + (1 - up) * 100 + "%)";
     rc2.clearRect(0, 0, W, H);
-    if (up > 0) Relief.draw(rc2, drawing, t, { cx: W * .56, cy: 1710 * u, size: 620 * u, build: seg(t, 7.6, 9.4), face: "#fff", top: "#8A8A90", side: "#B2B2B8", line: 2 * u });
-    K.typed(says, t, 7.75, ep.says[0], ep.says[1], 30);
-    [[brand2, 8.75], [url, 8.9], [small, 9.05]].forEach(function (e) {
-      e[0].style.opacity = K.clamp((t - e[1]) * 5); e[0].style.transform = "translateY(" + (1 - E.outExpo(seg(t, e[1], e[1] + .8))) * 50 * u + "px)";
-    });
+    if (up > 0 && drawing) Relief.draw(rc2, drawing, t, { cx: K.LAND ? W * .8 : W * .56, cy: K.LAND ? H * .56 : 1710 * u, size: 620 * u, build: seg(t, p0 + .5, p0 + 1.9), face: ink("--card"), top: ink("--card-line-top"), side: ink("--card-line-side"), line: 2 * u });
+    K.typed(says, t, p0 + .5, ep.says[0], ep.says[1], LEN, "payoff");
+    K.block(brand2, t, LEN - 2.4, null); K.block(url, t, LEN - 2.3, null); K.block(small, t, LEN - 2.2, null);
   }, ['200 40px "Brand"', '500 40px "Brand"', '600 40px "Brand"']);
 })();
 </script>
