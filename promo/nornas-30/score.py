@@ -18,6 +18,8 @@ import numpy as np
 SR, LEN = 48000, 30.0
 SF2 = "/usr/share/sounds/sf2/FluidR3_GM.sf2"
 out = sys.argv[1] if len(sys.argv) > 1 else "score.wav"
+# the moments the picture changes inside the product section; the vertical film cuts at 10.6,16.9,20.05
+CUTS = [float(x) for x in sys.argv[2].split(",")] if len(sys.argv) > 2 else [10.6, 14.8, 19.0]
 BEAT = 0.525                       # from Calendar on: 8 beats to a screen
 N = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 def n(name):                       # "F#4" -> 66
@@ -138,7 +140,7 @@ whoosh(0.55, 1.3, 0.35, 0.10)                         # the threads are drawn in
 add(swept(1.6, 2600, 420, 1.0, lambda p: np.sin(np.pi * p) ** 1.5), 3.2, 0.6, 0.10)      # things falling back
 add(swept(1.25, 300, 4200, 0.8, lambda p: p ** 2.2), 7.5, 0.5, 0.20)                       # the breath before Nornas
 hit(8.75, 0.30); whoosh(8.95, 1.1, 0.5, 0.15)
-for i, t in enumerate([10.6, 14.8, 19.0]): whoosh(t, 0.85, 0.3 + 0.2 * i, 0.13)            # each new screen
+for i, t in enumerate(CUTS): whoosh(t, 0.85, 0.3 + 0.2 * i, 0.13)            # each new screen
 for k in range(24):                                   # a pulse under the product, barely there
     m = int(0.2 * SR); p = np.linspace(0, 1, m)
     add(np.sin(2 * np.pi * 52 * p * 0.2) * np.exp(-p * 9), T0 + k * BEAT, 0.5, 0.20 if k % 4 == 0 else 0.11)

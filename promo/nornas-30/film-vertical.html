@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nornas · 30 s · vertical</title>
+<!-- Nornas, thirty seconds, vertical (1080x1920, 60 fps). One camera, never still.
+     Same story and the same beats as film.html, so the score fits both:
+       attention, the problem, Nornas arrives, then one travelling shot through the product:
+       the paycheck divides into threads and the camera follows each to where it goes;
+       a bill becomes a drawing, the month in relief; the line of the balance climbs with the camera on it;
+       and the line leaves through an arch into the dawn sky, where the payoff is said.
+     Everything shown of the app is drawn here with the site's sample data, and the film says so. -->
+<style>
+@font-face{font-family:"Geist";src:url("assets/Geist-Variable.woff2") format("woff2");font-weight:100 900}
+:root{--accent:#10A6FF;--mist:#9A9AA0;--ash:#5E5E66}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+body{color:#fff;font-family:"Geist",-apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0}
+.layer{position:absolute;inset:0}
+canvas.layer{width:100%;height:100%;display:block}
+/* the travelling shot lives below the words: it fades in under them and out above the app's buttons */
+#shot{-webkit-mask-image:linear-gradient(transparent 27%,#000 36%,#000 86%,transparent 97%);mask-image:linear-gradient(transparent 27%,#000 36%,#000 86%,transparent 97%)}
+#sky{overflow:hidden;visibility:hidden}
+#sky img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 70%;will-change:transform}
+#sky::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,.2) 38%,rgba(0,0,0,0) 58%,rgba(0,0,0,.78) 100%)}
+
+.brand{position:absolute;left:84rem;top:150rem;display:flex;align-items:center;gap:20rem;font-weight:500;letter-spacing:.3em;font-size:30rem;text-transform:uppercase}
+.brand svg{width:50rem;height:50rem;display:block}
+.big{position:absolute;left:84rem;top:280rem;width:912rem;font-weight:200;font-size:120rem;line-height:1.05;letter-spacing:-.025em}
+#problem{font-size:104rem}
+.name{position:absolute;left:84rem;top:280rem;font-weight:200;font-size:124rem;line-height:1.05;letter-spacing:-.025em;white-space:nowrap}
+.line{position:absolute;left:84rem;top:446rem;width:900rem;color:var(--mist);font-size:40rem;line-height:1.45}
+#note{position:absolute;left:84rem;top:1528rem;font-size:24rem;color:var(--ash)}
+
+#says{position:absolute;left:84rem;top:300rem;width:912rem;font-weight:200;font-size:112rem;line-height:1.1;letter-spacing:-.02em}
+#says .fig{font-weight:500;font-variant-numeric:tabular-nums}
+#step{position:absolute;left:84rem;top:588rem;font-weight:300;font-size:46rem;letter-spacing:-.01em;color:#E4E4E8;white-space:nowrap}
+#brand2{top:1150rem;font-size:34rem;gap:22rem}
+#brand2 svg{width:64rem;height:64rem}
+#cta{position:absolute;left:84rem;top:1256rem;background:#fff;color:#000;font-weight:600;font-size:42rem;padding:26rem 52rem;border-radius:999rem}
+#url{position:absolute;left:84rem;top:1392rem;font-weight:500;font-size:40rem}
+#small{position:absolute;left:84rem;top:1490rem;width:900rem;font-size:24rem;line-height:1.45;color:#C9C9D0}
+</style>
+</head>
+<body>
+<canvas class="layer" id="world"></canvas>
+<canvas class="layer" id="shot"></canvas>
+<div class="layer" id="sky"><img src="assets/sky-dawn-phone.jpg" alt=""></div>
+<canvas class="layer" id="over"></canvas>
+<h1 class="big" id="hook"></h1>
+<h1 class="big" id="problem"></h1>
+<h1 class="big" id="forward"></h1>
+<div id="copy"></div>
+<p id="note">Drawn for this film, with sample data.</p>
+<div class="brand" id="brand"></div>
+<p id="says"></p>
+<p id="step"></p>
+<div class="brand" id="brand2"></div>
+<div id="cta">Join the waitlist</div>
+<div id="url">nornas.app</div>
+<p id="small">Drawn for this film, with sample data.<br>Nornas is for iPhone, in a closed beta.</p>
+
+<script src="kit.js"></script>
+<script src="relief.js"></script>
+<script>
+(function () {
+  "use strict";
+  var K = Kit, W = K.W, H = K.H, u = K.u, seg = K.seg, lerp = K.lerp, clamp = K.clamp, E = K.ease, $ = function (s) { return document.querySelector(s); };
+  var LEN = 30;
+
+  // ---- the words, from nornas.app
+  var HOOK = "See what's left after your bills", PROBLEM = "Most money apps look back at what you spent", FORWARD = "Nornas looks forward";
+  var SAYS = ["$1,406", " left after bills until Friday."], STEP = "One step ahead of every payday";
+  var PARTS = [
+    { name: "Your Split", line: "Each paycheck, divided before you spend it." },
+    { name: "Calendar", line: "Every bill and paycheck on its day." },
+    { name: "Home", line: "How it moves until payday." }
+  ];
+  // ---- the beats. The three parts of the travelling shot begin at CUT.
+  var T = { hook: [0, 3.4], problem: [3.25, 8.4], forward: [8.25, 10.75], fix: [10.6, 23.2], payoff: [23.05, 30] };
+  var CUT = [10.6, 16.9, 20.05, 23.2];
+
+  var MARK = '<svg viewBox="150 100 724 824"><g transform="translate(204.07 471.31) scale(1.09974)"><g fill="#FFFFFF"><path d="M160,0 L160,50 A460,460 0 0 1 0,398.71 L0,156.43 A115,115 0 0 1 59.25,55.85 Z"/><circle cx="80" cy="-71.13" r="61"/><path d="M360,-110.86 L360,-40.86 A460,460 0 0 1 69.62,386.72 A500,500 0 0 0 200,50 L200,45.57 A115,115 0 0 1 259.25,-55.01 Z"/><circle cx="280" cy="-182" r="61"/></g><g fill="#10A6FF"><path d="M560,-221.72 L560,-31.72 A460,460 0 0 1 74.8,427.59 A500,500 0 0 0 400,-40.86 L400,-65.29 A115,115 0 0 1 459.25,-165.88 Z"/><circle cx="480" cy="-292.86" r="61"/></g></g></svg>Nornas';
+  var hook = $("#hook"), problem = $("#problem"), forward = $("#forward"), copy = $("#copy"), note = $("#note");
+  var brand = $("#brand"), sky = $("#sky"), photo = $("#sky img"), says = $("#says"), step = $("#step"), brand2 = $("#brand2"), cta = $("#cta"), url = $("#url"), small = $("#small");
+  brand.innerHTML = brand2.innerHTML = MARK;
+  K.split(hook, HOOK, { dot: true }); K.split(problem, PROBLEM, { dot: true }); K.split(forward, FORWARD, { dot: true }); K.split(step, STEP, { dot: true });
+  var parts = PARTS.map(function (p, i) {
+    var name = document.createElement("h2"), line = document.createElement("p"); name.className = "name"; line.className = "line";
+    K.split(name, p.name, { dot: true }); line.textContent = p.line; copy.appendChild(name); copy.appendChild(line);
+    return { name: name, line: line, e0: CUT[i] + .1, out: CUT[i + 1] - K.OUT + (i < 2 ? .15 : 0), words: p.line.split(" ").length, label: p.name };
+  });
+
+  function money(v) { return "$" + Math.floor(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function hash(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+  function bump(x) { if (x <= -1 || x >= 1) return 0; var c = Math.cos(x * Math.PI / 2); return c * c * c * c; }
+  function integrate(fn) { var a = [0], dt = 1 / 240; for (var i = 1; i <= (LEN + 1) * 240; i++) a.push(a[i - 1] + fn(i * dt) * dt); return function (t) { return a[Math.round(t * 240)]; }; }
+
+  // ======================================================================================
+  //  The world behind: threads, arches over water (as in film.html)
+  // ======================================================================================
+  var world = $("#world"), shot = $("#shot"), over = $("#over"), wc = world.getContext("2d"), sc = shot.getContext("2d"), oc = over.getContext("2d");
+  [world, shot, over].forEach(function (c) { c.width = W; c.height = H; });
+  var VX = W * .5, VY = H * .62, F = H * .5, CAMH = 1.1, GAP = 2.3;
+  var travel = integrate(function (t) {
+    var v = .55 * (1 - seg(t, 3.0, 3.6)) - .24 * seg(t, 3.2, 4.4) * (1 - seg(t, 7.9, 8.3)) + .95 * seg(t, 8.2, 8.9);
+    v += 6.5 * bump((t - 8.75) / .75) + 3.2 * bump((t - CUT[0]) / .6) + 3.2 * bump((t - CUT[1]) / .6) + 3.2 * bump((t - CUT[2]) / .6) + 8 * bump((t - 23.35) / .8);
+    return v;
+  });
+  var flow = integrate(function (t) { return 1.5 - 2.6 * seg(t, 3.2, 4.2) * (1 - seg(t, 8.0, 8.5)) + 1.1 * seg(t, 8.3, 9) + 3 * bump((t - 8.7) / .7); });
+  // one arch: a wall with an arched opening, and the inside of the opening running back
+  var OPEN = (function () { var p = [[-1, 0], [-1, 1.6]]; for (var i = 1; i < 16; i++) { var a = Math.PI - i / 16 * Math.PI; p.push([Math.cos(a), 1.6 + Math.sin(a)]); } p.push([1, 1.6], [1, 0]); return p; })();
+  var WALL = [[-1.38, 0], [-1.38, 3.05], [1.38, 3.05], [1.38, 0]];
+  function arch(ctx, d, id, chaos, alpha, mirror) {
+    var tilt = (hash(id) - .5) * 1.0 * chaos, sink = hash(id + 9.1) * 1.5 * chaos, dx = (hash(id + 3.7) - .5) * 1.6 * chaos, ct = Math.cos(tilt), st = Math.sin(tilt);
+    function pt(p, dd) { var x = p[0] * ct - p[1] * st + dx, y = p[0] * st + p[1] * ct - sink; if (mirror) y = -y; var k = F / dd; return [VX + x * k, VY - (y - CAMH) * k]; }
+    function path(pts, dd) { pts.forEach(function (p, i) { var s = pt(p, dd); if (i) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); }); ctx.closePath(); }
+    var back = d + .55;
+    ctx.globalAlpha = 1; ctx.fillStyle = "#000";
+    ctx.beginPath(); path(WALL, d); path(OPEN, d); ctx.fill("evenodd");          // the wall hides what is behind it, except through the opening
+    ctx.beginPath(); path(OPEN, d); path(OPEN, back); ctx.fill("evenodd");       // and so does the inside of the opening
+    ctx.globalAlpha = alpha * (mirror ? .3 : 1);
+    ctx.strokeStyle = "#9A9AA0"; ctx.beginPath(); path(WALL, d); path(OPEN, d); ctx.stroke();
+    ctx.strokeStyle = "#76767C"; ctx.beginPath(); path(OPEN, back);
+    [0, 1, 9, OPEN.length - 2, OPEN.length - 1].forEach(function (i) { var a = pt(OPEN[i], d), b = pt(OPEN[i], back); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); });
+    ctx.stroke();
+  }
+  function arcade(ctx, t, alpha, chaos) {
+    var z = travel(t), first = Math.floor(z / GAP);
+    ctx.lineWidth = 1.6 * u; ctx.lineJoin = "round";
+    // the water line, and a few ripples lying on it
+    ctx.globalAlpha = alpha * .35; ctx.strokeStyle = "#76767C"; ctx.beginPath(); ctx.moveTo(0, VY); ctx.lineTo(W, VY); ctx.stroke();
+    for (var r = 0; r < 46; r++) {
+      var rz = ((hash(r) * 40 - z * 1.0) % 40 + 40) % 40 + .6, k = F / rz, rx = (hash(r + 50) - .5) * 26, len = (.5 + hash(r + 80)) * .9;
+      ctx.globalAlpha = alpha * .3 * clamp(1.3 - rz / 30) * clamp(rz - .6); ctx.beginPath(); ctx.moveTo(VX + (rx - len) * k, VY + CAMH * k); ctx.lineTo(VX + (rx + len) * k, VY + CAMH * k); ctx.stroke();
+    }
+    for (var n = 13; n >= 0; n--) {
+      var id = first + n + 1, d = id * GAP - z;
+      if (d < .42) continue;
+      var a = alpha * clamp(1.25 - d / 26) * clamp((d - .42) * 3);
+      arch(ctx, d, id, chaos, a, true); arch(ctx, d, id, chaos, a, false);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // three threads, two white and one celeste. chaos tangles them; gather draws them together toward their end.
+  function threads(ctx, t, o) {
+    var ph = flow(t), cols = ["#FFFFFF", "#C9C9D0", "#10A6FF"];
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (var i = 0; i < 3; i++) {
+      ctx.beginPath();
+      var N = 220, end = Math.round(N * o.trim);
+      for (var j = 0; j <= end; j++) {
+        var s = j / N, env = lerp(1, Math.pow(1 - s, 1.5), o.gather || 0);
+        var x = lerp(o.x0, o.x1, s) + o.chaos * (120 * Math.sin(s * 21 + i * 2.1 + t * 1.1) + 64 * Math.sin(s * 37 - t * 1.6 + i)) * u;
+        var y = o.y + env * ((i - 1) * o.spread + o.spread * 1.25 * Math.sin(s * 7.5 - ph + i * 2.1) + o.spread * .6 * Math.sin(s * 13 + ph * .7 + i)) * u
+          + o.chaos * (120 * Math.sin(s * 17 + i * 1.3 + t * 1.7) + 66 * Math.cos(s * 29 - t * 1.2 + i * 2)) * u;
+        if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      }
+      ctx.globalAlpha = o.alpha * (i === 1 ? .7 : 1); ctx.strokeStyle = cols[i]; ctx.lineWidth = (i === 2 ? 2.8 : 2.1) * u; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ======================================================================================
+  //  The travelling shot: a camera over drawings laid out in their own space
+  // ======================================================================================
+  var AX = W / 2, AY = 1210 * u;                       // where the camera's centre sits on screen
+  function keyed(keys, t) {                            // keys: [time, x, y, zoom], eased from one to the next
+    var a = keys[0], b = keys[0];
+    for (var i = 0; i < keys.length; i++) { if (keys[i][0] <= t) { a = keys[i]; b = keys[Math.min(i + 1, keys.length - 1)]; } }
+    var p = b === a ? 0 : E.inOut(seg(t, a[0], b[0]));
+    return { x: lerp(a[1], b[1], p) + Math.sin(t * .8) * 4, y: lerp(a[2], b[2], p) + Math.cos(t * .6) * 4, z: lerp(a[3], b[3], p) * (1 + Math.sin(t * .45) * .006) };
+  }
+  function look(ctx, cam) { ctx.setTransform(cam.z * u, 0, 0, cam.z * u, AX - cam.x * cam.z * u, AY - cam.y * cam.z * u); }
+  function text(ctx, s, x, y, font, color, align) { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(s, x, y); }
+  function rounded(ctx, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function bez(p0, p1, p2, p3, s) { var m = 1 - s; return [m * m * m * p0[0] + 3 * m * m * s * p1[0] + 3 * m * s * s * p2[0] + s * s * s * p3[0], m * m * m * p0[1] + 3 * m * m * s * p1[1] + 3 * m * s * s * p2[1] + s * s * s * p3[1]]; }
+
+  // ---- part 1. The paycheck divides: one bar, four threads, and the camera follows each to where it goes
+  var S0 = CUT[0];
+  var SPLIT = [
+    { title: "Bills this week", v: 25, pct: 1, col: "#FF9F45", x: -290, y: 430, at: S0 + 1.9 },
+    { title: "Monthly bills", v: 385, pct: 19, col: "#C644E8", x: -290, y: 720, at: S0 + 2.55 },
+    { title: "Spending money", v: 820, pct: 40, col: "#6E7BFF", x: -290, y: 1010, at: S0 + 3.2 },
+    { title: "Stays in checking", v: 835, pct: 40, col: "#34C759", x: -290, y: 1300, at: S0 + 3.85 }
+  ];
+  (function () { var x = -380, total = 760; SPLIT.forEach(function (s) { s.w = Math.max(12, total * s.pct / 100); s.x0 = x; x += s.w; }); var k = total / (x + 380); SPLIT.forEach(function (s) { s.x0 = -380 + (s.x0 + 380) * k; s.w *= k; }); })();
+  var CAM1 = [[S0, 0, -40, 1.1], [S0 + 1.25, -10, -20, 1.18], [SPLIT[0].at, -110, 390, 1.16], [SPLIT[1].at, -90, 680, 1.14], [SPLIT[2].at, -110, 970, 1.14], [SPLIT[3].at, -90, 1260, 1.12],
+    [S0 + 4.95, -40, 700, .68], [CUT[1] - .35, -40, 712, .665], [CUT[1] + .5, -290, 430, 3.3]];
+  // a path through corner points, its corners rounded, as a dense run of points
+  function run(pts, rad) {
+    var out = [pts[0]];
+    for (var i = 1; i < pts.length - 1; i++) {
+      var a = pts[i - 1], b = pts[i], c = pts[i + 1], la = Math.hypot(b[0] - a[0], b[1] - a[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]), rr = Math.min(rad, la / 2, lc / 2);
+      var p0 = [b[0] + (a[0] - b[0]) / la * rr, b[1] + (a[1] - b[1]) / la * rr], p1 = [b[0] + (c[0] - b[0]) / lc * rr, b[1] + (c[1] - b[1]) / lc * rr];
+      for (var k = 0; k <= 8; k++) { var q = k / 8, m = 1 - q; out.push([m * m * p0[0] + 2 * m * q * b[0] + q * q * p1[0], m * m * p0[1] + 2 * m * q * b[1] + q * q * p1[1]]); }
+    }
+    out.push(pts[pts.length - 1]);
+    var len = [0]; for (var j = 1; j < out.length; j++) len.push(len[j - 1] + Math.hypot(out[j][0] - out[j - 1][0], out[j][1] - out[j - 1][1]));
+    return { pts: out, len: len, total: len[len.length - 1] };
+  }
+  SPLIT.forEach(function (s) { K.check("split: " + s.title, s.at + K.IN, CUT[1] - .3); });
+  function drawSplit(ctx, t, alpha) {
+    var cam = keyed(CAM1, t); look(ctx, cam);
+    var grow = K.enter(t, S0 + .05, .6), apart = E.inOut(seg(t, S0 + 1.2, S0 + 1.65));
+    ctx.globalAlpha = alpha * clamp((t - S0) * 4);
+    text(ctx, "Tuesday's paycheck", -380, -168, "400 32px Inter", "#8E8E93");
+    var v = 2065 * E.soft(seg(t, S0 + .2, S0 + 1.15)); text(ctx, money(v), -384, -52, "600 112px Inter", "#fff");
+    var wAmt = (ctx.font = "600 112px Inter", ctx.measureText(money(v)).width); text(ctx, ".00", -384 + wAmt + 4, -52, "400 56px Inter", "#8E8E93");
+    // the threads, each from its part of the bar to where that money goes
+    ctx.lineCap = "round";
+    SPLIT.forEach(function (s, i) {
+      var fx = s.x0 + s.w / 2 + (i - 1.5) * 10 * apart, lane = -452 + i * 18, turn = 104 + i * 30;
+      var path = run([[fx, 30], [fx, turn], [lane, turn], [lane, s.y], [s.x - 38, s.y]], 30);
+      var p = E.inOut(seg(t, S0 + 1.45 + i * .08, s.at + .05)), d = path.total * p;
+      if (p > 0) {
+        ctx.beginPath(); ctx.moveTo(path.pts[0][0], path.pts[0][1]);
+        for (var k = 1; k < path.pts.length && path.len[k - 1] < d; k++) {
+          var q = path.len[k] <= d ? 1 : (d - path.len[k - 1]) / (path.len[k] - path.len[k - 1]);
+          ctx.lineTo(lerp(path.pts[k - 1][0], path.pts[k][0], q), lerp(path.pts[k - 1][1], path.pts[k][1], q));
+        }
+        ctx.strokeStyle = s.col; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.stroke();
+      }
+      // its part of the bar
+      var x = s.x0 + (i - 1.5) * 10 * apart, w = Math.max(2, s.w * Math.max(0, grow) - 6 * (1 - apart) * 0 - (i < 3 ? 6 : 0));
+      ctx.fillStyle = s.col; rounded(ctx, x, 10 * apart * (i % 2 ? 1 : -.3), w, 36, i === 0 || i === 3 || apart > .5 ? 18 : 6); ctx.fill();
+      // where it arrives
+      var a = K.enter(t, s.at), o = clamp(seg(t, s.at, s.at + .3));
+      if (o > 0) {
+        ctx.save(); ctx.globalAlpha = alpha * o; ctx.translate(s.x, s.y); ctx.scale(Math.max(.01, a), Math.max(.01, a));
+        ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(0, 0, 36, 0, 6.2832); ctx.fill();
+        text(ctx, i === 3 ? "$" : "✓", 0, 12, "600 34px Inter", "#fff", "center"); ctx.restore();
+        ctx.globalAlpha = alpha * o;
+        text(ctx, s.title, s.x + 62 + (1 - a) * 40, s.y - 6, "500 42px Inter", "#fff");
+        text(ctx, money(s.v * E.soft(seg(t, s.at + .1, s.at + .8))), s.x + 62 + (1 - a) * 40, s.y + 46, "400 44px Inter", "#fff");
+        var wv = (ctx.font = "400 44px Inter", ctx.measureText(money(s.v)).width); text(ctx, s.pct + "%", s.x + 62 + wv + 22, s.y + 46, "400 34px Inter", "#8E8E93");
+        ctx.globalAlpha = alpha * clamp((t - S0) * 4);
+      }
+    });
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+    return cam;
+  }
+
+  // ---- part 2. A bill becomes a drawing: its mark turns into one day of the month, and the month rises around it in relief
+  var S1 = CUT[1];
+  var month = Relief.make(function () {
+    var a = [], tall = { "0,4": .34, "0,5": .2, "0,6": .46, "1,0": .22, "1,1": .16, "1,2": .28, "1,3": .5, "1,4": .34, "2,0": .2, "2,4": .34, "3,4": .34, "4,1": .3 };
+    for (var r = 0; r < 5; r++) for (var c = 0; c < 7; c++) { if (r === 4 && c > 1) continue; var d = Math.hypot(c - 3, r - 1.6) / 4.2; a.push(Relief.box(c * .4, c * .4 + .33, -r * .4, -r * .4 + .33, 0, tall[r + "," + c] || .035, Math.min(1, d))); }
+    return { parts: a, yaw: -.42, zoom: 1.02 };
+  });
+  K.check("the month in relief", S1 + 1.3, CUT[2] - .3);
+  function drawMonth(ctx, t) {
+    var into = E.inOut(seg(t, S1 + .1, S1 + .6)), away = K.exit(t, CUT[2] - .3, .4);
+    // the bill's mark: a disc that squares itself into a day
+    var m = E.inOut(seg(t, S1 + .25, S1 + .8)), gone = seg(t, S1 + .7, S1 + 1.05);
+    if (gone < 1) {
+      var half = lerp(118, 62, m) * u; ctx.globalAlpha = (1 - gone) * into; ctx.fillStyle = "#FF9F45"; rounded(ctx, AX - half, AY - half, half * 2, half * 2, lerp(118, 12, m) * u); ctx.fill();
+      ctx.globalAlpha = (1 - gone) * into * (1 - m); text(ctx, "✓", AX, AY + 38 * u, "600 " + 110 * u + "px Inter", "#fff", "center"); ctx.globalAlpha = 1;
+    }
+    Relief.draw(ctx, month, t - S1, { cx: AX, cy: AY + (20 - away * 60) * u, size: 950 * u, build: seg(t, S1 + .4, S1 + 1.3), alpha: 1 - away, face: "#000", top: "#B8B8BE", side: "#76767C", line: 2.2 * u, turn: .09 });
+  }
+
+  // ---- part 3. The balance through the pay cycle: the line climbs and the camera climbs with it
+  var S2 = CUT[2];
+  var LINE = (function () {
+    var pts = [[-420, 0], [-360, 0], [-360, 40], [-260, 40], [-260, 60], [-180, 60], [-180, -120],                           // orange: around the line of zero
+      [-180, -330], [-60, -330], [-60, -200], [-10, -200], [-10, -60], [40, -60], [40, -260], [120, -260], [120, -420], [200, -420],   // green: to today
+      [230, -420], [230, -700], [330, -700], [330, -980], [400, -980], [400, -820], [470, -820], [470, -1100]];               // blue: what is coming
+    var len = [0]; for (var i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    return { pts: pts, len: len, total: len[len.length - 1], col: function (i) { return i <= 6 ? "#FF9F45" : i <= 16 ? "#34C759" : "#2F8CFF"; }, today: 16 };
+  })();
+  function along(d) { var L = LINE; for (var i = 1; i < L.pts.length; i++) if (d <= L.len[i]) { var p = (d - L.len[i - 1]) / (L.len[i] - L.len[i - 1]); return [lerp(L.pts[i - 1][0], L.pts[i][0], p), lerp(L.pts[i - 1][1], L.pts[i][1], p), i]; } var e = L.pts[L.pts.length - 1]; return [e[0], e[1], L.pts.length - 1]; }
+  K.check("chart: left until payday", S2 + 1.55, 23.15, 4);
+  function drawChart(ctx, t, alpha) {
+    var d = LINE.total * E.inOut(seg(t, S2 + .2, S2 + 2.0)), head = along(d), up = E.out(seg(t, 22.75, 23.3));
+    var wide = E.inOut(seg(t, S2 + 1.45, S2 + 2.35)), cam = { x: lerp(head[0], 30, wide) + Math.sin(t * .8) * 4, y: lerp(head[1] - 40, -520, wide) + Math.cos(t * .6) * 4 - up * 500, z: lerp(1.5, .78, wide) * (1 + up * .5) };
+    look(ctx, cam); ctx.globalAlpha = alpha;
+    ctx.setLineDash([10, 12]); ctx.strokeStyle = "#5E5E66"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-460, 0); ctx.lineTo(520, 0); ctx.stroke(); ctx.setLineDash([]);
+    ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = 6;
+    for (var i = 1; i <= head[2]; i++) {
+      var a = LINE.pts[i - 1], b = i === head[2] ? head : LINE.pts[i];
+      ctx.strokeStyle = LINE.col(i); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+    // the line goes on up, out of the chart, toward the arch
+    if (up > 0) { ctx.strokeStyle = "#2F8CFF"; ctx.beginPath(); ctx.moveTo(470, -1100); ctx.lineTo(470, -1100 - up * 1500); ctx.stroke(); }
+    ctx.fillStyle = LINE.col(head[2]); ctx.beginPath(); ctx.arc(head[0], head[1] - up * 1500, 11 + Math.sin(t * 5) * 1.5, 0, 6.2832); ctx.fill();
+    var td = LINE.pts[LINE.today], seen = K.enter(t, S2 + .2 + 1.8 * (LINE.len[LINE.today] / LINE.total) * .93);
+    if (seen > 0) {
+      ctx.globalAlpha = alpha * clamp(seen * 2); ctx.strokeStyle = "#5E5E66"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(td[0], td[1]); ctx.lineTo(td[0], td[1] - 150 * seen); ctx.stroke();
+      ctx.fillStyle = "#34C759"; ctx.beginPath(); ctx.arc(td[0], td[1], 13 * seen, 0, 6.2832); ctx.fill();
+      text(ctx, "Today", td[0], td[1] - 172, "600 38px Inter", "#fff", "center");
+    }
+    var lab = K.enter(t, S2 + 1.05), lo = clamp(seg(t, S2 + 1.05, S2 + 1.35));
+    if (lo > 0) { ctx.globalAlpha = alpha * lo; text(ctx, "$1,406", -420, -640 + (1 - lab) * 40, "600 96px Inter", "#fff"); text(ctx, "left until payday.", -420, -568 + (1 - lab) * 40, "400 46px Inter", "#C9C9D0"); }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+    return [AX + (470 - cam.x) * cam.z * u, AY + (-1100 - up * 1500 - cam.y) * cam.z * u];
+  }
+
+  // ======================================================================================
+  //  The film
+  // ======================================================================================
+  K.film(LEN, function (t) {
+    var fwd = T.forward[0], p0 = T.payoff[0];
+    wc.clearRect(0, 0, W, H); sc.clearRect(0, 0, W, H); oc.clearRect(0, 0, W, H);
+
+    // the arches: upright, knocked down by the problem, put back when Nornas arrives, then a faint depth behind the shot
+    var order = E.over(seg(t, fwd, fwd + .65)), fall = E.inOut(seg(t, T.problem[0], T.problem[0] + 1.5));
+    var aAlpha = E.soft(seg(t, .15, 1.6)) * lerp(1, .62, fall * (1 - order)) * lerp(1, .17, seg(t, CUT[0] - .2, CUT[0] + .8)) * (1 - seg(t, p0 + .75, p0 + 1.1));
+    if (aAlpha > 0) arcade(wc, t, aAlpha, fall * (1 - order));
+
+    // the threads: drawn in with the hook, tangled by the problem, straight with Nornas, then they close into the paycheck
+    var tangle = E.inOut(seg(t, T.problem[0] - .1, T.problem[0] + 1.3)) * (1 - order), close = E.inOut(seg(t, CUT[0] - .45, CUT[0] + .15));
+    var thA = 1 - seg(t, CUT[0] - .05, CUT[0] + .3);
+    if (thA > 0) threads(wc, t, { x0: -60 * u, x1: W + 60 * u, y: lerp(lerp(1290, 1330, tangle), AY + 20 * u, close) * u / u, spread: lerp(30, 3, close), chaos: tangle, trim: E.inOut(seg(t, .05, 1.35)), alpha: thA });
+
+    // 1. attention  2. the problem  3. Nornas arrives
+    K.words(hook, t, .1, T.hook[1] - K.OUT, "hook");
+    K.words(problem, t, T.problem[0] + .1, T.problem[1] - K.OUT, "problem");
+    K.words(forward, t, fwd + .1, T.forward[1] - K.OUT, "forward");
+    brand.style.opacity = clamp(t * 3) * (1 - seg(t, p0 + .3, p0 + .6)); brand.style.transform = K.alive(t, 2.2, 1);
+    note.style.opacity = clamp((t - CUT[0] - .6) * 2) * (1 - seg(t, p0, p0 + .3));
+    parts.forEach(function (p) {
+      K.words(p.name, t, p.e0, p.out, "name: " + p.label);
+      K.block(p.line, t, p.e0 + .2, p.out, "line: " + p.label, { words: p.words, dist: 34 });
+    });
+
+    // the travelling shot
+    var end = [VX, VY];
+    if (t >= CUT[0] - .05 && t < CUT[1] + .5) drawSplit(sc, t, 1 - seg(t, CUT[1] - .05, CUT[1] + .4));
+    if (t >= CUT[1] && t < CUT[2] + .15) drawMonth(sc, t);
+    if (t >= CUT[2] - .05 && t < p0 + 1.2) end = drawChart(sc, t, clamp((t - CUT[2]) * 4) * (1 - seg(t, p0 + .75, p0 + 1.1)));
+
+    // 4. the payoff: the line leaves through an arch into the dawn sky; the result is typed; the threads gather into the symbol
+    var open = E.inOut(seg(t, p0 + .15, p0 + 1.05));
+    K.show(sky, open > 0);
+    if (open > 0) {
+      var ox = lerp(end[0], W / 2, open), oy = lerp(Math.max(520 * u, end[1]), H * .5, open), hw = lerp(14, 2300, open * open) * u, hs = hw * .55, hb = hw * 1.05;
+      sky.style.clipPath = "path('M" + (ox - hw) + " " + (oy + hb) + " L" + (ox - hw) + " " + (oy - hs) + " A" + hw + " " + hw + " 0 0 1 " + (ox + hw) + " " + (oy - hs) + " L" + (ox + hw) + " " + (oy + hb) + " Z')";
+      photo.style.transform = "scale(" + (1.14 - (t - p0) * .012) + ") translateY(" + (-(t - p0) * .12) + "%)";
+    }
+    K.typed(says, t, p0 + .85, SAYS[0], SAYS[1], LEN, "payoff"); K.show(says, t > p0 + .8);
+    K.words(step, t, p0 + 2.6, LEN, "step");
+    var gather = E.inOut(seg(t, p0 + 3.0, p0 + 4.3));
+    if (t > p0 + 1.2) threads(oc, t, { x0: W + 60 * u, x1: 470 * u, y: 1183 * u, spread: 15, chaos: 0, trim: E.inOut(seg(t, p0 + 1.3, p0 + 2.9)), gather: lerp(.55, 1, gather), alpha: .85 * (1 - .65 * seg(t, p0 + 4.2, p0 + 5.2)) });
+    K.block(brand2, t, p0 + 4.05, null); K.block(cta, t, p0 + 4.2, null); K.block(url, t, p0 + 4.3, null); K.block(small, t, p0 + 4.5, null, null, { drift: 1 });
+  }, ['200 40px "Geist"', '300 40px "Geist"', '500 40px "Geist"', '600 40px "Geist"', '400 20px "Inter"', '500 20px "Inter"', '600 20px "Inter"']);
+})();
+</script>
+</body>
+</html>
