@@ -48,7 +48,7 @@ Añade una función a `SHAPES` en `relief.js`, o pasa la tuya a `Relief.make`:
 bridge: function () {
   var a = [];
   for (var i = 0; i < 5; i++) a.push(Relief.box(i * .7, i * .7 + .14, 0, .5, 0, .6, i / 5));   // pilares
-  a.push(Relief.box(-.1, 3.04, 0, .5, .6, .7, 1));                                              // tablero, el último en subir
+  for (var j = 0; j < 5; j++) a.push(Relief.box(j * .7 - .28, j * .7 + .42, 0, .5, .6, .7, .6 + j / 10)); // tablero, un tramo sobre cada pilar
   return { parts: a, yaw: -.5, zoom: 1 };
 }
 ```
@@ -64,6 +64,7 @@ bridge: function () {
 - **Pocas piezas y repetición.** Entre 4 y 35 sólidos del mismo tipo, variando una sola cosa (la altura, el giro, la posición). Así se lee como un objeto y no como un amasijo de líneas.
 - **Se entiende en un segundo.** Si hay que explicarlo, es el dibujo equivocado.
 - **Sin sólidos que se atraviesen.** Las piezas se pintan de lejos a cerca; dos que se cruzan se ven mal. Apilar y poner al lado sí funciona.
+- **Nada largo apoyado sobre varias piezas.** Una pieza larga que cubre a varias (el tablero de un puente sobre sus pilares, una viga, un techo) se pinta en mal orden y una pieza de debajo acaba tapándola. Córtala en tramos, uno por cada pieza que tiene debajo, como el tablero del ejemplo.
 - **Piezas flotantes para lo ligero** (peldaños con `y0` mayor que cero), macizas desde el suelo para lo que pesa.
 - **Compruébalo completo y a medio levantar**, y sobre los dos fondos si aparece en ambos.
 
