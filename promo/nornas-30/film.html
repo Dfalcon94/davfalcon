@@ -93,7 +93,7 @@ canvas.layer{width:100%;height:100%;display:block}
     { name: "Home", line: "What you have, and how it moves until payday." }
   ];
   // ---- the four beats
-  var T = { hook: [0, 3.4], problem: [3.25, 8.4], forward: [8.25, 10.75], fix: [10.6, 23.2], payoff: [23.05, 30] };
+  var T = { hook: [0, 3.4], problem: [3.25, 8.3], forward: [8.3, 10.8], fix: [10.6, 23.2], payoff: [23.05, 30] };
 
   var MARK = '<svg viewBox="150 100 724 824"><g transform="translate(204.07 471.31) scale(1.09974)"><g fill="#FFFFFF"><path d="M160,0 L160,50 A460,460 0 0 1 0,398.71 L0,156.43 A115,115 0 0 1 59.25,55.85 Z"/><circle cx="80" cy="-71.13" r="61"/><path d="M360,-110.86 L360,-40.86 A460,460 0 0 1 69.62,386.72 A500,500 0 0 0 200,50 L200,45.57 A115,115 0 0 1 259.25,-55.01 Z"/><circle cx="280" cy="-182" r="61"/></g><g fill="#10A6FF"><path d="M560,-221.72 L560,-31.72 A460,460 0 0 1 74.8,427.59 A500,500 0 0 0 400,-40.86 L400,-65.29 A115,115 0 0 1 459.25,-165.88 Z"/><circle cx="480" cy="-292.86" r="61"/></g></g></svg>Nornas';
   var hook = $("#hook"), problem = $("#problem"), forward = $("#forward"), copy = $("#copy"), stage = $("#stage"), note = $("#note");
@@ -120,12 +120,12 @@ canvas.layer{width:100%;height:100%;display:block}
   // with a push when Nornas arrives, at each new screen, and as it leaves the last arch for the sky
   var screenAt = [0, 1, 2].map(function (i) { return T.fix[0] + i * (T.fix[1] - T.fix[0]) / 3; });
   var travel = integrate(function (t) {
-    var v = .55 * (1 - seg(t, 3.0, 3.6)) - .24 * seg(t, 3.2, 4.4) * (1 - seg(t, 7.9, 8.3)) + .95 * seg(t, 8.2, 8.9);
-    v += 6.5 * bump((t - 8.75) / .75) + 3.2 * bump((t - screenAt[0]) / .6) + 3.2 * bump((t - screenAt[1]) / .6) + 3.2 * bump((t - screenAt[2]) / .6) + 8 * bump((t - 23.35) / .8);
+    var v = (1.25 + 6.4 * Math.exp(-t / .8)) * (1 - seg(t, 3.15, 3.4)) - .5 * seg(t, 3.3, 4.3) * (1 - seg(t, 8.15, 8.5)) + .95 * seg(t, 8.45, 9.1);
+    v += 6.5 * bump((t - 8.95) / .75) + 3.2 * bump((t - screenAt[0]) / .6) + 3.2 * bump((t - screenAt[1]) / .6) + 3.2 * bump((t - screenAt[2]) / .6) + 8 * bump((t - 23.35) / .8);
     return v;
   });
   // the threads' flow: forward, backward while the problem is on screen, forward again
-  var flow = integrate(function (t) { return 1.5 - 2.6 * seg(t, 3.2, 4.2) * (1 - seg(t, 8.0, 8.5)) + 1.1 * seg(t, 8.3, 9) + 3 * bump((t - 8.7) / .7); });
+  var flow = integrate(function (t) { return 1.5 + 5 * Math.exp(-t / .7) - 2.6 * seg(t, 3.2, 4.2) * (1 - seg(t, 8.2, 8.6)) + 1.1 * seg(t, 8.5, 9.2) + 3 * bump((t - 8.9) / .7); });
 
   // one arch: a wall with an arched opening, and the inside of the opening running back
   var OPEN = (function () { var p = [[-1, 0], [-1, 1.6]]; for (var i = 1; i < 16; i++) { var a = Math.PI - i / 16 * Math.PI; p.push([Math.cos(a), 1.6 + Math.sin(a)]); } p.push([1, 1.6], [1, 0]); return p; })();
@@ -177,6 +177,27 @@ canvas.layer{width:100%;height:100%;display:block}
         if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y);
       }
       ctx.globalAlpha = o.alpha * (i === 1 ? .7 : 1); ctx.strokeStyle = cols[i]; ctx.lineWidth = (i === 2 ? 2.8 : 2.1) * u; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // the bills: they come at the camera down the arcade, named; the problem knocks them about and drains their colour
+  function rounded(ctx, x, y, w, h, rr) { rr = Math.min(rr, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + rr, y); ctx.arcTo(x + w, y, x + w, y + h, rr); ctx.arcTo(x + w, y + h, x, y + h, rr); ctx.arcTo(x, y + h, x, y, rr); ctx.arcTo(x, y, x + w, y, rr); ctx.closePath(); }
+  var BILLS = ["Rent", "Phone", "Car", "Internet", "Electricity", "Card", "Insurance", "Streaming", "Water", "Gym", "Loan", "Rent", "Phone", "Car", "Internet", "Card"].map(function (name, i) {
+    return { name: name, col: ["#F5C542", "#19C6B4", "#2F8CFF", "#19C6B4", "#19C6B4", "#7D7AFF", "#8E8E93", "#C644E8", "#2F8CFF", "#F5C542", "#7D7AFF"][i % 11], x: .05 + hash(i + 20) * .85, y: .3 + hash(i + 40) * 1.4,   /* to the right: clear of the headline as they pass */ z: 2.6 + i * .86 };
+  });
+  function bills(ctx, t, alpha, chaos) {
+    var z = travel(t);
+    for (var i = BILLS.length - 1; i >= 0; i--) {
+      var b = BILLS[i], d = b.z - z; if (d < .55 || d > 15) continue;
+      var k = F / d, sc = Math.min(3.2, k / (F / 3.2)), x = VX + (b.x + (hash(i + 7) - .5) * 1.2 * chaos) * k, y = VY - (b.y - CAMH - hash(i + 3) * .8 * chaos) * k;
+      ctx.save(); ctx.translate(x, y); ctx.rotate((hash(i + 11) - .5) * 1.5 * chaos + Math.sin(t * 1.3 + i) * .05 * chaos); ctx.scale(sc * u, sc * u);
+      ctx.globalAlpha = alpha * clamp(1.25 - d / 13) * clamp((d - .55) * 2.2) * lerp(1, .55, chaos);
+      ctx.font = "500 28px Inter"; var w = ctx.measureText(b.name).width + 66;
+      ctx.fillStyle = "#1C1C1E"; rounded(ctx, -w / 2, -26, w, 52, 26); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = chaos > .5 ? "#5E5E66" : b.col; ctx.beginPath(); ctx.arc(-w / 2 + 26, 0, 12, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(b.name, -w / 2 + 48, 10);
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
@@ -288,7 +309,7 @@ canvas.layer{width:100%;height:100%;display:block}
   var screens = [calendar(), split(), home()].map(function (s, i) {
     var name = document.createElement("h2"), line = document.createElement("p"); name.className = "name"; line.className = "line";
     K.split(name, SCREENS[i].name, { dot: true }); line.textContent = SCREENS[i].line; copy.appendChild(name); copy.appendChild(line);
-    s.name = name; s.line = line; s.e0 = T.fix[0] + i * share + .1; s.out = T.fix[0] + (i + 1) * share - K.OUT + (i < 2 ? .15 : 0); s.words = SCREENS[i].line.split(" ").length;
+    s.name = name; s.line = line; s.e0 = T.fix[0] + i * share + (i ? .1 : .25); s.out = T.fix[0] + (i + 1) * share - K.OUT + (i < 2 ? .15 : 0); s.words = SCREENS[i].line.split(" ").length;
     K.check("screen: " + SCREENS[i].name, s.e0 + s.built, s.out);
     return s;
   });
@@ -302,14 +323,15 @@ canvas.layer{width:100%;height:100%;display:block}
     VX = W * lerp(.7, .56, E.inOut(seg(t, fwd + .1, T.fix[0] + .6)));
 
     // the arches: crooked and half sunk while the problem is on screen, upright the moment Nornas arrives
-    var order = E.over(seg(t, fwd, fwd + .65)), fall = E.inOut(seg(t, T.problem[0], T.problem[0] + 1.5));
-    var aAlpha = E.soft(seg(t, .15, 1.6)) * lerp(1, .62, fall * (1 - order)) * lerp(1, .8, seg(t, T.fix[0], T.fix[0] + 1)) * (1 - seg(t, p0 + .75, p0 + 1.1));
+    var order = E.over(seg(t, fwd + .2, fwd + .82)), fall = E.inOut(seg(t, T.problem[0], T.problem[0] + 1.5));
+    var aAlpha = E.soft(seg(t, 0, .6)) * lerp(1, .62, fall * (1 - order)) * lerp(1, .8, seg(t, T.fix[0], T.fix[0] + 1)) * (1 - seg(t, p0 + .75, p0 + 1.1));
     if (aAlpha > 0) arcade(wc, t, aAlpha, fall * (1 - order));
+    if (t < T.fix[0]) bills(wc, t, E.soft(seg(t, 0, .5)) * (1 - seg(t, 9.5, 10.3)), fall * (1 - order));
 
     // the threads: drawn in with the hook, tangled by the problem, straight again with Nornas, then low on the water
     var tangle = E.inOut(seg(t, T.problem[0] - .1, T.problem[0] + 1.3)) * (1 - order), low = E.inOut(seg(t, fwd + .2, fwd + 1.4));
     var thA = lerp(1, .6, low) * (1 - seg(t, p0 + .1, p0 + .6));
-    if (thA > 0) threads(wc, t, { x0: -60 * u, x1: W + 60 * u, y: lerp(lerp(800, 885, tangle), 905, low) * u, spread: lerp(26, 15, low), chaos: tangle, trim: E.inOut(seg(t, .05, 1.35)), alpha: thA });
+    if (thA > 0) threads(wc, t, { x0: -60 * u, x1: W + 60 * u, y: lerp(lerp(800, 885, tangle), 905, low) * u, spread: lerp(lerp(64, 26, E.soft(seg(t, 0, 1.5))), 15, low), chaos: tangle, trim: E.soft(seg(t, 0, .75)), alpha: thA });
 
     // 1. attention
     K.words(hook, t, .1, T.hook[1] - K.OUT, "hook");
