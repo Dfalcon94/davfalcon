@@ -27,6 +27,7 @@ if (!film || !out) { console.error("usage: node render.js <film.html> <out.mp4 |
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   page.on("pageerror", (e) => { console.error(e); process.exit(1); });
+  page.setDefaultTimeout(180000);   // a 3D frame can take seconds when several slices render at once
   await page.goto("file://" + path.resolve(film) + `?render&w=${W}&h=${H}` + (query ? "&" + query : ""));
   await page.evaluate(() => window.ready);
   const duration = await page.evaluate(() => window.DURATION);
