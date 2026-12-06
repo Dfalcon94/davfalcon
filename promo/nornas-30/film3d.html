@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nornas · 30 s · 3D</title>
+<!-- Nornas, thirty seconds, in real 3D (three.js), 1920x1080 at 60 fps.
+     The same story, beats and score as film.html, but the world is built in space: an arcade of stone
+     arches standing in still water at dawn, a camera on an exact path through it, and the app's screens
+     standing inside it (CSS 3D, so their type stays sharp). Because the camera is exact, this render also
+     works as a reference video for a generative model to follow.
+     Needs WebGL: render.js starts Chromium with a software renderer. -->
+<style>
+@font-face{font-family:"Geist";src:url("assets/Geist-Variable.woff2") format("woff2");font-weight:100 900}
+:root{--accent:#10A6FF;--mist:#B4B4BC;--ash:#8A8A92;--ui:#8E8E93}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+body{color:#fff;font-family:"Geist",-apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0}
+.layer{position:absolute;inset:0}
+canvas.layer{width:100%;height:100%;display:block}
+#shade{background:linear-gradient(90deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.3) 38%,rgba(0,0,0,0) 62%),linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,0) 22%)}
+#sky{overflow:hidden;visibility:hidden}
+#sky img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%;will-change:transform}
+#sky::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.18) 55%,rgba(0,0,0,0) 100%),linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 60%,rgba(0,0,0,.75) 100%)}
+
+.brand{position:absolute;left:120rem;top:84rem;display:flex;align-items:center;gap:18rem;font-weight:500;letter-spacing:.3em;font-size:26rem;text-transform:uppercase}
+.brand svg{width:44rem;height:44rem;display:block}
+.big{position:absolute;left:120rem;top:300rem;width:1040rem;font-weight:200;font-size:128rem;line-height:1.05;letter-spacing:-.025em}
+#problem{font-size:112rem;width:1000rem}
+.name{position:absolute;left:120rem;top:300rem;font-weight:200;font-size:128rem;line-height:1.05;letter-spacing:-.025em;white-space:nowrap}
+.line{position:absolute;left:120rem;top:478rem;width:700rem;color:var(--mist);font-size:40rem;line-height:1.45}
+#note{position:absolute;left:120rem;top:984rem;font-size:24rem;color:var(--ash)}
+
+/* the screens: redrawn from the app, upright, cut by the lower edge */
+#stage{position:absolute;left:1090rem;right:0;top:0;bottom:0;overflow:hidden;-webkit-mask-image:linear-gradient(#000 0,#000 78%,transparent 98%);mask-image:linear-gradient(#000 0,#000 78%,transparent 98%)}
+.panel{position:absolute;left:0;top:0;width:660px;height:1400px;background:#000;border-radius:70px;box-shadow:0 0 0 1.5px rgba(255,255,255,.2);overflow:hidden;transform-origin:0 0;font-family:"Inter","Geist",sans-serif;color:#fff;will-change:transform}
+.panel *{position:absolute;white-space:nowrap}
+.scroll{inset:0}
+.t{font-weight:600;font-size:22px;left:62px;top:34px}
+.bat{right:52px;top:38px;width:38px;height:18px;border-radius:6px;border:1.5px solid rgba(255,255,255,.5)}
+.bat::after{content:"";position:absolute;left:2px;top:2px;bottom:2px;width:26px;border-radius:3px;background:#fff}
+.h{font-weight:700;font-size:30px;left:31px}
+.dim{color:var(--ui)}
+.rule{height:1px;background:#1E1E22}
+.round{border-radius:50%;background:#1C1C1E;display:grid;place-items:center}
+.round>*{position:static}
+.chip{height:26px;border-radius:13px;background:#1C1C1E;font-size:13px;font-weight:500;line-height:26px;padding:0 9px 0 26px;transform-origin:50% 50%}
+.chip::before{content:"";position:absolute;left:5px;top:5px;width:16px;height:16px;border-radius:50%;background:var(--c)}
+.num{font-size:28px;width:60px;text-align:center;line-height:50px;height:50px}
+.amt{font-variant-numeric:tabular-nums}
+
+#stage{display:none}
+#css3d .panel{transform-origin:50% 50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.28),0 0 90px rgba(0,0,0,.55)}
+
+#says{position:absolute;left:120rem;top:236rem;width:1200rem;font-weight:200;font-size:112rem;line-height:1.1;letter-spacing:-.02em}
+#says .fig{font-weight:500;font-variant-numeric:tabular-nums}
+#step{position:absolute;left:120rem;top:520rem;font-weight:300;font-size:46rem;letter-spacing:-.01em;color:#E4E4E8;white-space:nowrap}
+#brand2{top:700rem;font-size:32rem;gap:22rem}
+#brand2 svg{width:60rem;height:60rem}
+#cta{position:absolute;left:120rem;top:800rem;background:#fff;color:#000;font-weight:600;font-size:36rem;padding:22rem 44rem;border-radius:999rem}
+#url{position:absolute;left:0;top:822rem;font-weight:500;font-size:36rem}
+#small{position:absolute;left:120rem;top:984rem;font-size:24rem;color:#C9C9D0}
+</style>
+</head>
+<body>
+<canvas class="layer" id="gl"></canvas>
+<div class="layer" id="css3d"></div>
+<div class="layer" id="shade"></div>
+<div class="layer" id="sky"><img src="assets/sky-dawn.jpg" alt=""></div>
+<canvas class="layer" id="over"></canvas>
+<h1 class="big" id="hook"></h1>
+<h1 class="big" id="problem"></h1>
+<h1 class="big" id="forward"></h1>
+<div id="copy"></div>
+<div id="stage"></div>
+<p id="note">Screens redrawn for this film, with sample data.</p>
+<div class="brand" id="brand"></div>
+<p id="says"></p>
+<p id="step"></p>
+<div class="brand" id="brand2"></div>
+<div id="cta">Join the waitlist</div>
+<div id="url">nornas.app</div>
+<p id="small">Screens redrawn for this film, with sample data. Nornas is for iPhone, in a closed beta.</p>
+
+<script src="kit.js"></script>
+<script src="lib/three.min.js"></script>
+<script src="lib/CSS3DRenderer.js"></script>
+<script>
+(function () {
+  "use strict";
+  var K = Kit, W = K.W, H = K.H, u = K.u, seg = K.seg, lerp = K.lerp, clamp = K.clamp, E = K.ease, $ = function (s) { return document.querySelector(s); };
+  var LEN = 30;
+
+  // ---- the words, from nornas.app
+  var HOOK = "See what's left after your bills", PROBLEM = "Most money apps look back at what you spent", FORWARD = "Nornas looks forward";
+  var SAYS = ["$1,406", " left after bills until Friday."], STEP = "One step ahead of every payday";
+  var SCREENS = [
+    { name: "Calendar", line: "Every bill and paycheck on its day." },
+    { name: "Your Split", line: "Each paycheck, divided before you spend it." },
+    { name: "Home", line: "What you have, and how it moves until payday." }
+  ];
+  // ---- the beats, on the score's grid (a bar every 2.1 s from 0.1 s)
+  var T = { hook: [0, 3.4], problem: [3.25, 8.3], forward: [8.3, 10.8], fix: [10.6, 23.2], payoff: [23.05, 30] };
+  var CUT = [10.6, 14.8, 19.0];
+
+  var MARK = '<svg viewBox="150 100 724 824"><g transform="translate(204.07 471.31) scale(1.09974)"><g fill="#FFFFFF"><path d="M160,0 L160,50 A460,460 0 0 1 0,398.71 L0,156.43 A115,115 0 0 1 59.25,55.85 Z"/><circle cx="80" cy="-71.13" r="61"/><path d="M360,-110.86 L360,-40.86 A460,460 0 0 1 69.62,386.72 A500,500 0 0 0 200,50 L200,45.57 A115,115 0 0 1 259.25,-55.01 Z"/><circle cx="280" cy="-182" r="61"/></g><g fill="#10A6FF"><path d="M560,-221.72 L560,-31.72 A460,460 0 0 1 74.8,427.59 A500,500 0 0 0 400,-40.86 L400,-65.29 A115,115 0 0 1 459.25,-165.88 Z"/><circle cx="480" cy="-292.86" r="61"/></g></g></svg>Nornas';
+  var hook = $("#hook"), problem = $("#problem"), forward = $("#forward"), copy = $("#copy"), stage = $("#stage"), note = $("#note"), shade = $("#shade");
+  var brand = $("#brand"), sky = $("#sky"), photo = $("#sky img"), says = $("#says"), step = $("#step"), brand2 = $("#brand2"), cta = $("#cta"), url = $("#url"), small = $("#small");
+  brand.innerHTML = brand2.innerHTML = MARK;
+  url.style.left = (cta.offsetLeft + cta.offsetWidth + 34 * u) + "px";
+  K.split(hook, HOOK, { dot: true }); K.split(problem, PROBLEM, { dot: true }); K.split(forward, FORWARD, { dot: true }); K.split(step, STEP, { dot: true });
+
+  function el(parent, cls, css, text) { var e = document.createElement("div"); if (cls) e.className = cls; if (css) e.style.cssText = css; if (text != null) e.textContent = text; parent.appendChild(e); return e; }
+  function money(v, cents) { var s = Math.floor(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); return "$" + s + (cents ? "." + ("0" + Math.round((v - Math.floor(v)) * 100) % 100).slice(-2) : ""); }
+  function hash(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+  function bump(x) { if (x <= -1 || x >= 1) return 0; var c = Math.cos(x * Math.PI / 2); return c * c * c * c; }
+  function integrate(fn) { var a = [0], dt = 1 / 240; for (var i = 1; i <= (LEN + 1) * 240; i++) a.push(a[i - 1] + fn(i * dt) * dt); return function (t) { return a[Math.round(t * 240)]; }; }
+
+  // ======================================================================================
+  //  The camera's path. It comes in fast, the problem stops it and pulls it back, Nornas sends it
+  //  forward again; it slows in front of each screen and goes past it to the next; then out into the open.
+  // ======================================================================================
+  var travel = integrate(function (t) {
+    var v = (1.25 + 6.4 * Math.exp(-t / .8)) * (1 - seg(t, 3.15, 3.4)) - .5 * seg(t, 3.3, 4.3) * (1 - seg(t, 8.15, 8.5));
+    v += .5 * seg(t, 8.45, 9.1) * (1 - seg(t, 10.3, 10.9)) + .13 * seg(t, 10.6, 11.2);
+    v += 6.5 * bump((t - 8.95) / .75) + 5.5 * bump((t - CUT[0]) / .6) + 12.5 * bump((t - CUT[1]) / .6) + 12.5 * bump((t - CUT[2]) / .6) + 15 * bump((t - 23.4) / .85) + .5 * seg(t, 24, 25);
+    return v;
+  });
+  function camZ(t) { return 4 - travel(t); }
+  var flow = integrate(function (t) { return 1.5 + 5 * Math.exp(-t / .7) - 2.6 * seg(t, 3.2, 4.2) * (1 - seg(t, 8.2, 8.6)) + 1.1 * seg(t, 8.5, 9.2) + 3 * bump((t - 8.9) / .7); });
+  var CAMX = -.45, CAMY = 1.15, GAP = 2.3;
+  var LAST = Math.floor(-camZ(23.7) / GAP);            // the arcade ends here: beyond it, open water
+
+  // ======================================================================================
+  //  The world: stone arches in still water, a dawn sky
+  // ======================================================================================
+  var renderer = new THREE.WebGLRenderer({ canvas: $("#gl"), antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H, false); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  var scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, W / H, .05, 700);
+  var css = new THREE.CSS3DRenderer({ element: $("#css3d") }); css.setSize(W, H);
+
+  var SUN = new THREE.Vector3(-.16, .035, -1).normalize();
+  var dome = new THREE.Mesh(new THREE.SphereGeometry(500, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: SUN }, lift: { value: 1 } },
+    vertexShader: "varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "uniform vec3 sun; uniform float lift; varying vec3 p; void main(){ vec3 d = normalize(p); float h = abs(d.y); vec3 top = vec3(0.004,0.012,0.045), mid = vec3(0.05,0.14,0.36), low = vec3(0.62,0.60,0.62); vec3 c = mix(low, mid, smoothstep(0.0, 0.2, h)); c = mix(c, top, smoothstep(0.14, 0.75, h)); float g = max(dot(d, sun), 0.0); c += vec3(1.0,0.62,0.34) * (pow(g, 40.0) * 0.55 + pow(g, 600.0) * 1.4) * (1.0 - smoothstep(0.0, 0.3, h) * 0.6); gl_FragColor = vec4(c * lift, 1.0); }" }));
+  scene.add(dome);
+  var FOG = new THREE.Color(0x4a5d80); scene.fog = new THREE.Fog(FOG.clone(), 9, 80);
+
+  // stone: a pale colour broken up by a little grain
+  var grain = (function () { var c = document.createElement("canvas"); c.width = c.height = 256; var g = c.getContext("2d"), d = g.createImageData(256, 256); for (var i = 0; i < 65536; i++) { var v = 205 + hash(i) * 50 - hash(Math.floor(i / 256 / 7) * 3.1) * 16; d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = v; d.data[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); var tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(.6, .6); return tx; })();
+  var stone = new THREE.MeshStandardMaterial({ color: 0xcfcac2, map: grain, roughness: .9, metalness: 0, side: THREE.DoubleSide });
+  var archGeo = (function () { var s = new THREE.Shape(); s.moveTo(-1.38, 0); s.lineTo(-1.38, 3.05); s.lineTo(1.38, 3.05); s.lineTo(1.38, 0); s.lineTo(1, 0); s.lineTo(1, 1.6); s.absarc(0, 1.6, 1, 0, Math.PI, false); s.lineTo(-1, 0); s.lineTo(-1.38, 0); return new THREE.ExtrudeGeometry(s, { depth: .55, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 2, curveSegments: 40 }); })();
+  var real = new THREE.Group(), mirror = new THREE.Group(); mirror.scale.y = -1; scene.add(real); scene.add(mirror);
+  var POOL = 30, arches = [];
+  for (var i = 0; i < POOL; i++) { var a = new THREE.Mesh(archGeo, stone), b = new THREE.Mesh(archGeo, stone); real.add(a); mirror.add(b); arches.push([a, b]); }
+  // still water: the world mirrored under a dark surface that lets some of it through
+  var water = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshBasicMaterial({ color: 0x050b16, transparent: true, opacity: .6 })); water.rotation.x = -Math.PI / 2; water.position.y = -.002; scene.add(water);
+  var hemi = new THREE.HemisphereLight(0x8fa8d8, 0x0a0f18, .5); scene.add(hemi);
+  var sun = new THREE.DirectionalLight(0xffc48a, 1.6); scene.add(sun); scene.add(sun.target);
+
+  // the bills: small plates standing in the arcade ahead of the camera
+  function plate(name, col) {
+    var c = document.createElement("canvas"); c.width = 512; c.height = 128; var g = c.getContext("2d"); g.font = "500 58px Inter"; var w = Math.min(500, g.measureText(name).width + 130);
+    g.fillStyle = "#1C1C1E"; g.beginPath(); g.moveTo(64, 6); g.arcTo(w, 6, w, 122, 58); g.arcTo(w, 122, 6, 122, 58); g.arcTo(6, 122, 6, 6, 58); g.arcTo(6, 6, w, 6, 58); g.closePath(); g.fill(); g.strokeStyle = "rgba(255,255,255,.22)"; g.lineWidth = 2.5; g.stroke();
+    g.fillStyle = col; g.beginPath(); g.arc(58, 64, 24, 0, 6.2832); g.fill(); g.fillStyle = "#fff"; g.textBaseline = "middle"; g.fillText(name, 100, 68);
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(.48, .12), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); m.material.map.encoding = THREE.sRGBEncoding; return m;
+  }
+  var BILLS = [];
+  function makeBills() {
+    ["Rent", "Phone", "Car", "Internet", "Electricity", "Card", "Insurance", "Streaming", "Water", "Gym", "Loan", "Rent", "Phone", "Car", "Internet", "Card"].forEach(function (name, i) {
+      var m = plate(name, ["#F5C542", "#19C6B4", "#2F8CFF", "#19C6B4", "#19C6B4", "#7D7AFF", "#8E8E93", "#C644E8", "#2F8CFF", "#F5C542", "#7D7AFF"][i % 11]);
+      m.userData = { x: -.05 + hash(i + 20) * .85, y: .45 + hash(i + 40) * 1.5, z: 1.2 - i * .9, i: i }; scene.add(m); BILLS.push(m);
+    });
+  }
+
+  // three threads running down the arcade: two white, one celeste
+  var threads = [0xffffff, 0xc9c9d0, 0x10a6ff].map(function (c) { var m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: c, transparent: true })); scene.add(m); return m; });
+  function drawThreads(t, cz, chaos, low, trim, alpha) {
+    var ph = flow(t), first = Math.floor(-(cz - 2.6) / .45);   // they begin a little ahead of the camera, never beside it
+    threads.forEach(function (m, i) {
+      var pts = [], n = Math.max(2, Math.round(96 * trim));
+      for (var j = 0; j < n; j++) {
+        var z = -(first + j) * .45;
+        var x = .25 + (i - 1) * .075 + .17 * Math.sin(z * .55 - ph + i * 2.1) + chaos * (.42 * Math.sin(z * 1.7 + t * 1.1 + i * 2) + .22 * Math.sin(z * 2.9 - t * 1.6 + i));
+        var y = lerp(1.0, .32, low) + .1 * Math.sin(z * .4 + ph * .7 + i) + chaos * (.42 * Math.sin(z * 1.3 + t * 1.7 + i * 1.3) + .22 * Math.cos(z * 2.3 - t * 1.2 + i * 2));
+        pts.push(new THREE.Vector3(x, Math.max(.05, y), z));
+      }
+      m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 3, i === 2 ? .0085 : .0065, 6, false);
+      m.material.opacity = alpha * (i === 1 ? .7 : 1); m.visible = alpha > 0;
+    });
+  }
+
+  // ======================================================================================
+  //  The screens, redrawn from the app with the site's sample data, standing in the arcade
+  // ======================================================================================
+  var PS = 1.06 * u, PX = 70 * u, PY = 84 * u;
+  function panel() { var p = el(stage, "panel"), sc = el(p, "scroll"); el(p, "", "left:0;right:0;top:0;height:96px;background:linear-gradient(#000 72%,rgba(0,0,0,0))"); el(p, "t", "", "9:41"); el(p, "bat"); return { p: p, sc: sc }; }
+  function topButtons(sc, plus) {
+    if (plus) el(sc, "round", "left:478px;top:94px;width:64px;height:64px;font-size:34px;font-weight:300;line-height:1", "+");
+    var av = el(sc, "round", "left:566px;top:94px;width:64px;height:64px;background:#2C2C2E;overflow:hidden");
+    el(av, "", "position:absolute;left:21px;top:13px;width:22px;height:22px;border-radius:50%;background:#8E8E93"); el(av, "", "position:absolute;left:8px;top:40px;width:48px;height:48px;border-radius:50%;background:#8E8E93");
+  }
+
+  // Calendar: November 2026, each bill and paycheck on its day
+  function calendar() {
+    var P = panel(), sc = P.sc, nums = [], chips = [];
+    el(sc, "h", "top:108px", "Calendar"); topButtons(sc, true);
+    el(sc, "", "left:31px;top:176px;font-weight:600;font-size:26px", "November");
+    "SMTWTFS".split("").forEach(function (d, c) { el(sc, "dim", "left:" + (52 + c * 92.5 - 30) + "px;top:230px;width:60px;text-align:center;font-size:13px", d); });
+    var rowY = [292, 447, 602, 737, 871], C = { b: "#2F8CFF", t: "#19C6B4", g: "#8E8E93", y: "#F5C542", p: "#7D7AFF" };
+    var bills = { 5: [["Salary", "b"]], 6: [["Car", "b"]], 7: [["Internet", "t"], ["Electricity", "t"]], 8: [["Phone", "t"]], 9: [["Car", "g"]], 10: [["Freelance", "b"]], 11: [["Rent", "y"]], 12: [["Salary", "b"]], 15: [["Card", "p"]], 19: [["Salary", "b"]], 26: [["Salary", "b"]], 30: [["Rent", "y"]] };
+    var today = el(sc, "", "left:" + (52 + 4 * 92.5 - 25) + "px;top:" + (rowY[0] - 25) + "px;width:50px;height:50px;border-radius:50%;background:#2F8CFF");
+    for (var day = 1; day <= 30; day++) {
+      var r = Math.floor((day - 1) / 7), c = (day - 1) % 7, x = 52 + c * 92.5;
+      nums.push({ e: el(sc, "num", "left:" + (x - 30) + "px;top:" + (rowY[r] - 25) + "px" + (day === 5 ? ";font-weight:600" : ""), day), k: r + c });
+      (bills[day] || []).forEach(function (b, n) { var ch = el(sc, "chip", "left:" + x + "px;top:" + (rowY[r] + 34 + n * 32) + "px;--c:" + C[b[1]], b[0]); chips.push({ e: ch, k: chips.length }); });
+    }
+    [409, 564, 699, 833, 968].forEach(function (y) { el(sc, "rule", "left:18px;right:18px;top:" + y + "px"); });
+    el(sc, "", "left:31px;top:1010px;font-weight:600;font-size:26px", "December");
+    return { p: P.p, built: 2.0, draw: function (x, t) {
+      nums.forEach(function (n) { var p = E.soft(seg(x, .12 + n.k * .035, .42 + n.k * .035)); n.e.style.opacity = p; n.e.style.transform = "translateY(" + (1 - p) * 14 + "px)"; });
+      chips.forEach(function (c) { var p = K.enter(x, .55 + c.k * .075); c.e.style.transform = "translateX(-50%) scale(" + Math.max(0, p) + ")"; c.e.style.opacity = clamp(p * 3); });
+      today.style.transform = "scale(" + E.spring(seg(x, .3, 1.1)) + ")";
+      P.sc.style.transform = "translateY(" + (-Math.max(0, x - 1.6) * 9) + "px)";
+    } };
+  }
+
+  // Your Split: one paycheck, divided before it is spent
+  function split() {
+    var P = panel(), sc = P.sc, rows = [], segs = [];
+    el(sc, "round", "left:31px;top:94px;width:64px;height:64px;font-size:30px;line-height:1", "‹");
+    el(sc, "", "left:0;right:0;top:111px;text-align:center;font-weight:600;font-size:24px", "Your Split");
+    el(sc, "round", "left:565px;top:94px;width:64px;height:64px;font-size:22px;letter-spacing:2px;line-height:1", "•••");
+    el(sc, "dim", "left:31px;top:194px;font-size:21px", "Tuesday's paycheck");
+    var amount = el(sc, "amt", "left:31px;top:222px;font-weight:600;font-size:58px;letter-spacing:-.01em");
+    el(sc, "dim", "left:31px;top:298px;font-size:21px", "Fewer bills this paycheck.");
+    var data = [["Bills this week", "1 bill", 25, 1, "#FF9F45"], ["Monthly bills", "Keep it in Platypus Checking", 385, 19, "#C644E8"], ["Spending money", "Keep it in Platypus Checking", 820, 40, "#6E7BFF"], ["Stays in Platypus Checking", "Building your balance", 835, 40, "#34C759"]];
+    var x = 30, total = 600 - 15;
+    data.forEach(function (d, i) {
+      var w = Math.max(7, total * d[3] / 100);
+      segs.push(el(sc, "", "left:" + x + "px;top:368px;width:" + w + "px;height:32px;background:" + d[4] + ";border-radius:" + (i === 0 ? "16px 6px 6px 16px" : i === 3 ? "6px 16px 16px 6px" : "6px") + ";transform-origin:0 50%")); x += w + 5;
+      var y = 473 + i * 91, row = el(sc, "", "left:0;right:0;top:" + (y - 45) + "px;height:91px");
+      var ic = el(row, "round", "left:30px;top:21px;width:48px;height:48px;background:" + d[4] + ";font-size:22px;font-weight:600", i === 3 ? "$" : "✓");
+      el(row, "", "left:100px;top:14px;font-weight:500;font-size:23px", d[0]); el(row, "dim", "left:100px;top:46px;font-size:20px", d[1]);
+      var a = el(row, "amt", "right:30px;top:14px;font-size:25px"); el(row, "dim amt", "right:30px;top:48px;font-size:18px", d[3] + "%");
+      if (i < 3) el(row, "rule", "left:100px;right:30px;top:90px");
+      rows.push({ e: row, a: a, v: d[2], ic: ic });
+    });
+    el(sc, "dim", "left:31px;top:868px;font-size:21px", "Bills this week");
+    el(sc, "", "left:31px;top:916px;font-weight:500;font-size:23px", "Tartan Visa"); el(sc, "dim", "left:31px;top:948px;font-size:20px", "Due Nov 12"); el(sc, "amt", "right:30px;top:916px;font-size:25px", "$25");
+    return { p: P.p, built: 2.0, draw: function (xx) {
+      var v = 2065 * E.soft(seg(xx, .25, 1.25)); amount.innerHTML = money(v) + '<span class="dim" style="position:static;font-size:30px;font-weight:400">.00</span>';
+      segs.forEach(function (s, i) { s.style.transform = "scaleX(" + Math.max(0, K.enter(xx, .55 + i * .16)) + ")"; });
+      rows.forEach(function (r, i) { var p = K.enter(xx, .8 + i * .17), o = clamp(seg(xx, .8 + i * .17, 1.1 + i * .17)); r.e.style.opacity = o; r.e.style.transform = "translateX(" + (1 - p) * 60 + "px)"; r.a.textContent = money(r.v * E.soft(seg(xx, .9 + i * .17, 1.7 + i * .17))); r.ic.style.transform = "scale(" + E.spring(seg(xx, .85 + i * .17, 1.6 + i * .17)) + ")"; });
+      P.sc.style.transform = "translateY(" + (-Math.max(0, xx - 1.6) * 9) + "px)";
+    } };
+  }
+
+  // Home: what you have, and the line through the pay cycle
+  function home() {
+    var P = panel(), sc = P.sc;
+    el(sc, "h", "top:108px", "Home"); topButtons(sc, true);
+    el(sc, "dim", "left:31px;top:186px;font-size:19px", "Checking ⌄");
+    var bal = el(sc, "amt", "left:31px;top:208px;font-weight:600;font-size:60px;letter-spacing:-.01em");
+    var sub = el(sc, "dim", "left:31px;top:292px;font-size:21px");
+    sub.innerHTML = 'Checking <span style="position:static;color:#34C759">▲ $921</span> · Credit <span style="position:static;color:#FF9F0A">▼ $238</span>';
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 660 480"); svg.style.cssText = "position:absolute;left:0;top:380px;width:660px;height:480px;overflow:visible"; sc.appendChild(svg);
+    function path(d, col, dash) { var p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); p.setAttribute("fill", "none"); p.setAttribute("stroke", col); p.setAttribute("stroke-width", dash ? 1.5 : 3.5); p.setAttribute("stroke-linejoin", "round"); p.setAttribute("stroke-linecap", "round"); if (dash) p.setAttribute("stroke-dasharray", "7 9"); else { p.setAttribute("pathLength", "1"); p.setAttribute("stroke-dasharray", "1 1"); } svg.appendChild(p); return p; }
+    var base = path("M30 448H630", "#5E5E66", true), mark = path("M392 96V318", "#5E5E66", false); mark.setAttribute("stroke-width", 1.5);
+    var l1 = path("M30 452H62V470H112V478H152V420", "#FF9F45"), l2 = path("M152 420V332H216V402H238V452H258V410H300V360H340V336H392", "#34C759"), l3 = path("M392 336H404V262H470V218H522V300H592V262H630", "#2F8CFF");
+    var dot = document.createElementNS("http://www.w3.org/2000/svg", "circle"); dot.setAttribute("cx", 392); dot.setAttribute("cy", 336); dot.setAttribute("r", 8); dot.setAttribute("fill", "#34C759"); svg.appendChild(dot);
+    var lab = el(sc, "", "left:392px;top:402px;transform:translateX(-50%);text-align:center;font-size:17px;line-height:1.35");
+    lab.innerHTML = '<b style="position:static;font-weight:600;font-size:18px">Today</b><br><span style="position:static;color:#8E8E93">Harbor Lane Studio </span><span style="position:static;color:#34C759">+$2,456.00</span>';
+    el(sc, "", "left:30px;top:879px;width:68px;height:38px;border-radius:19px;background:#2F8CFF;text-align:center;line-height:38px;font-weight:600;font-size:17px", "Now");
+    [["1M", 177], ["3M", 285], ["6M", 394], ["1Y", 500], ["All", 603]].forEach(function (r) { el(sc, "dim", "left:" + (r[1] - 30) + "px;top:888px;width:60px;text-align:center;font-size:17px", r[0]); });
+    el(sc, "", "left:31px;top:984px;font-weight:700;font-size:27px", "Focus ›");
+    var left = el(sc, "", "left:31px;top:1026px;font-size:23px", "$1,406 left until payday.");
+    el(sc, "rule", "left:30px;right:30px;top:1078px");
+    el(sc, "", "left:31px;top:1128px;font-weight:700;font-size:27px", "Upcoming ›");
+    [["Salary", "Today", "+$1,900.00", "#34C759"], ["Car Payment", "Tomorrow", "$389.00", "#fff"]].forEach(function (r, i) {
+      var y = 1196 + i * 96; el(sc, "round", "left:30px;top:" + y + "px;width:44px;height:44px;background:#2F8CFF"); el(sc, "", "left:97px;top:" + (y - 4) + "px;font-size:23px", r[0]); el(sc, "dim", "left:97px;top:" + (y + 26) + "px;font-size:20px", r[1]); el(sc, "amt", "right:30px;top:" + (y + 6) + "px;font-size:23px;color:" + r[3], r[2]);
+    });
+    return { p: P.p, built: 2.3, draw: function (x) {
+      var v = 5109.79 * E.soft(seg(x, .25, 1.15)), whole = Math.floor(v);
+      bal.innerHTML = money(whole) + '<span class="dim" style="position:static;font-size:30px;font-weight:400">.' + ("0" + Math.round((v - whole) * 100) % 100).slice(-2) + "</span>";
+      base.style.opacity = seg(x, .3, .7);
+      l1.style.strokeDashoffset = 1 - E.inOut(seg(x, .4, .8)); l2.style.strokeDashoffset = 1 - E.inOut(seg(x, .75, 1.2)); l3.style.strokeDashoffset = 1 - E.inOut(seg(x, 1.25, 1.65));
+      [l1, l2, l3].forEach(function (l, i) { l.style.opacity = x > [.4, .75, 1.25][i] ? 1 : 0; });
+      var d = E.spring(seg(x, 1.15, 1.9)); dot.setAttribute("r", 8 * d); mark.style.strokeDashoffset = 1 - E.soft(seg(x, 1.15, 1.5)); mark.style.opacity = x > 1.15 ? 1 : 0; lab.style.opacity = E.soft(seg(x, 1.2, 1.5));
+      var s = E.inOut(seg(x, 1.6, 2.3));
+      P.sc.style.transform = "translateY(" + (-s * 270 - Math.max(0, x - 2.3) * 8) + "px)";
+      left.style.color = s > .6 ? "#fff" : "#8E8E93";
+    } };
+  }
+  var PANEL = 1.9 / 1400;                              // a screen stands 1.9 units tall
+  var screens = [calendar(), split(), home()].map(function (s, i) {
+    var name = document.createElement("h2"), line = document.createElement("p"); name.className = "name"; line.className = "line";
+    K.split(name, SCREENS[i].name, { dot: true }); line.textContent = SCREENS[i].line; copy.appendChild(name); copy.appendChild(line);
+    s.name = name; s.line = line; s.e0 = CUT[i] + (i ? .1 : .25); s.out = (i < 2 ? CUT[i + 1] : T.fix[1]) - K.OUT + (i < 2 ? .15 : 0); s.words = SCREENS[i].line.split(" ").length;
+    s.z = camZ(CUT[i] + 1.15) - 2.85;                  // where the camera will have slowed down in front of it
+    s.obj = new THREE.CSS3DObject(s.p); s.obj.scale.setScalar(PANEL); s.obj.position.set(.52, 1.13, s.z); s.obj.rotation.y = -.2; scene.add(s.obj);
+    // its glow on the water
+    s.glow = new THREE.Mesh(new THREE.PlaneGeometry(.9, 1.9), new THREE.MeshBasicMaterial({ color: 0x8fb0e8, transparent: true, opacity: 0, depthWrite: false })); s.glow.position.set(.52, -1.13, s.z); s.glow.rotation.y = -.2; scene.add(s.glow);
+    K.check("screen: " + SCREENS[i].name, CUT[i] + .1 + s.built, s.out);
+    return s;
+  });
+
+  // the threads gathering into the symbol at the close, drawn flat over the picture
+  var over = $("#over"), oc = over.getContext("2d"); over.width = W; over.height = H;
+  function gatherThreads(t, o) {
+    var ph = flow(t), cols = ["#FFFFFF", "#C9C9D0", "#10A6FF"]; oc.lineCap = "round"; oc.lineJoin = "round";
+    for (var i = 0; i < 3; i++) {
+      oc.beginPath(); var N = 220, end = Math.round(N * o.trim);
+      for (var j = 0; j <= end; j++) { var s = j / N, env = lerp(1, Math.pow(1 - s, 1.5), o.gather); var x = lerp(o.x0, o.x1, s), y = o.y + env * ((i - 1) * o.spread + o.spread * 1.25 * Math.sin(s * 7.5 - ph + i * 2.1) + o.spread * .6 * Math.sin(s * 13 + ph * .7 + i)) * u; if (j) oc.lineTo(x, y); else oc.moveTo(x, y); }
+      oc.globalAlpha = o.alpha * (i === 1 ? .7 : 1); oc.strokeStyle = cols[i]; oc.lineWidth = (i === 2 ? 2.8 : 2.1) * u; oc.stroke();
+    }
+    oc.globalAlpha = 1;
+  }
+
+  // ======================================================================================
+  //  The film
+  // ======================================================================================
+  var built = false;
+  K.film(LEN, function (t) {
+    if (!built) { makeBills(); built = true; }
+    var fwd = T.forward[0], p0 = T.payoff[0], cz = camZ(t);
+    var order = E.over(seg(t, fwd + .2, fwd + .82)), fall = E.inOut(seg(t, T.problem[0], T.problem[0] + 1.5)), chaos = fall * (1 - order);
+
+    // the arches: upright, knocked crooked and half sunk by the problem, set right when Nornas arrives
+    var first = Math.max(0, Math.floor(-cz / GAP) - 1);
+    arches.forEach(function (pair, n) {
+      var id = first + n, on = id <= LAST;
+      pair.forEach(function (m) { m.visible = on; if (!on) return; m.position.set((hash(id + 3.7) - .5) * .6 * chaos, -hash(id + 9.1) * 1.2 * chaos, -id * GAP); m.rotation.z = (hash(id) - .5) * .5 * chaos; });
+    });
+    // light: dim and cold while the problem is on screen, a warm lift as Nornas arrives, brighter still in the open
+    var open = E.inOut(seg(t, 23.5, 24.6));
+    renderer.toneMappingExposure = lerp(.95, .5, chaos) + .28 * bump((t - (fwd + .55)) / .6) + .12 * open + .25 * Math.exp(-t / .5);
+    dome.material.uniforms.lift.value = lerp(1, .55, chaos);
+    scene.fog.color.copy(FOG).multiplyScalar(lerp(1, .5, chaos)); scene.fog.far = lerp(80, 46, chaos);
+    sun.intensity = lerp(1.6, .5, chaos); sun.position.set(CAMX - 16, 4.5, cz - 100); sun.target.position.set(CAMX, 1, cz);
+    dome.position.set(CAMX, 0, cz); water.position.z = cz;
+
+    // the bills
+    var bAlpha = E.soft(seg(t, 0, .5)) * (1 - seg(t, 9.5, 10.3));
+    BILLS.forEach(function (m) {
+      var d = m.userData, dist = cz - d.z; m.visible = bAlpha > 0 && dist > .5 && dist < 16; if (!m.visible) return;
+      m.position.set(d.x + (hash(d.i + 7) - .5) * 1.1 * chaos, d.y - hash(d.i + 3) * .7 * chaos, d.z); m.rotation.set(0, -.1, (hash(d.i + 11) - .5) * 1.5 * chaos + Math.sin(t * 1.3 + d.i) * .05 * chaos);
+      m.material.opacity = bAlpha * clamp((dist - .9) * 1.4) * lerp(1, .5, chaos); m.material.color.setScalar(lerp(1, .45, chaos));
+    });
+    // the threads: drawn in with the hook, tangled by the problem, straight with Nornas, then low over the water
+    var low = E.inOut(seg(t, fwd + .3, fwd + 1.6));
+    drawThreads(t, cz, E.inOut(seg(t, T.problem[0] - .1, T.problem[0] + 1.3)) * (1 - order), low, E.soft(seg(t, 0, .9)), (1 - .35 * low) * (1 - seg(t, 23.3, 23.9)));
+
+    // the camera: level and steady; it lifts its eyes as it leaves the last arch
+    camera.position.set(CAMX + Math.sin(t * .5) * .015, CAMY + Math.cos(t * .43) * .012 + open * .25, cz);
+    camera.lookAt(CAMX + .06 + Math.sin(t * .31) * .02, 1.22 + open * 1.5, cz - 10);
+
+    // the screens: each waits ahead, builds as the camera reaches it, and is left behind
+    screens.forEach(function (s, i) {
+      var dist = cz - s.z, vis = dist > .35 && dist < 10 && t > CUT[i] - 1.1;   // not drawn until its turn is near: nothing in the scene can hide it
+      s.obj.visible = vis; s.glow.visible = vis; if (!vis) return;
+      var a = clamp((10 - dist) / 4) * clamp((dist - .35) / .9) * clamp((t - (CUT[i] - 1.1)) / .6);
+      s.p.style.opacity = a; s.glow.material.opacity = a * .16;
+      s.draw(Math.max(0, t - (CUT[i] + .1)), t);
+      s.obj.position.y = 1.13 + Math.sin(t * .7 + i) * .008; s.obj.rotation.y = -.2 + Math.sin(t * .4 + i) * .012;
+    });
+
+    renderer.render(scene, camera); css.render(scene, camera);
+
+    // the words
+    shade.style.opacity = 1 - seg(t, p0 + .9, p0 + 1.6);
+    K.words(hook, t, .1, T.hook[1] - K.OUT, "hook");
+    K.words(problem, t, T.problem[0] + .1, T.problem[1] - K.OUT, "problem");
+    K.words(forward, t, fwd + .1, T.forward[1] - K.OUT, "forward");
+    brand.style.opacity = clamp(t * 3) * (1 - seg(t, p0 + .3, p0 + .6)); brand.style.transform = K.alive(t, 2.2, 1);
+    note.style.opacity = clamp((t - T.fix[0] - .6) * 2) * (1 - seg(t, p0, p0 + .3));
+    screens.forEach(function (s, i) {
+      K.words(s.name, t, s.e0, s.out, "name: " + SCREENS[i].name);
+      K.block(s.line, t, s.e0 + .2, s.out, "line: " + SCREENS[i].name, { words: s.words, dist: 34 });
+    });
+
+    // the payoff: out of the last arch into the open; the brand's own dawn takes over the sky
+    var dawn = E.inOut(seg(t, p0 + .85, p0 + 2.0));
+    K.show(sky, dawn > 0); sky.style.opacity = dawn; photo.style.transform = "scale(" + (1.14 - (t - p0) * .012) + ") translateY(" + (-(t - p0) * .12) + "%)";
+    oc.clearRect(0, 0, W, H);
+    K.typed(says, t, p0 + .85, SAYS[0], SAYS[1], LEN, "payoff"); K.show(says, t > p0 + .8);
+    K.words(step, t, p0 + 2.6, LEN, "step");
+    if (t > p0 + 1.2) gatherThreads(t, { x0: W + 60 * u, x1: 440 * u, y: 731 * u, spread: 14, trim: E.inOut(seg(t, p0 + 1.3, p0 + 2.9)), gather: lerp(.55, 1, E.inOut(seg(t, p0 + 3.0, p0 + 4.3))), alpha: .85 * (1 - .65 * seg(t, p0 + 4.2, p0 + 5.2)) });
+    K.block(brand2, t, p0 + 4.05, null); K.block(cta, t, p0 + 4.2, null); K.block(url, t, p0 + 4.3, null); K.block(small, t, p0 + 4.5, null, null, { drift: 1 });
+  }, ['200 40px "Geist"', '300 40px "Geist"', '500 40px "Geist"', '600 40px "Geist"', '400 20px "Inter"', '500 20px "Inter"', '600 20px "Inter"', '700 20px "Inter"']);
+})();
+</script>
+</body>
+</html>

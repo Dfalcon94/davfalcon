@@ -2,6 +2,8 @@
 //
 //   node render.js <film.html> <out.mp4> [--size 1080x1920] [--fps 60] [--q "ep=home"] [--audio music.m4a]
 //   node render.js <film.html> <dir>     --at 0.8,2.5,5,9.8 [--size ...] [--q ...]
+//   node render.js <film.html> <part.mp4> --part 2/4     one slice of the film, silent; render the slices side by side
+//                                                         for a slow film, then join them: ffmpeg -f concat -c copy
 //
 // --q is passed to the page's address (the film reads it to choose an episode, a length, a language...).
 // --audio lays a sound file under the film (trimmed to its length, faded out at the end); without it the track is silent.
@@ -16,12 +18,13 @@ const fs = require("fs");
 const args = process.argv.slice(2);
 const opt = (name, fallback) => { const i = args.indexOf("--" + name); return i < 0 ? fallback : args.splice(i, 2)[1]; };
 const [W, H] = opt("size", "1080x1920").split("x").map(Number);
-const FPS = +opt("fps", "60"), query = opt("q", ""), at = opt("at", ""), audio = opt("audio", "");
+const FPS = +opt("fps", "60"), query = opt("q", ""), at = opt("at", ""), audio = opt("audio", ""), part = opt("part", "");
 const [film, out] = args;
 if (!film || !out) { console.error("usage: node render.js <film.html> <out.mp4 | dir> [--size WxH] [--fps 30] [--q a=b] [--at 1,2,3]"); process.exit(2); }
 
 (async () => {
-  const browser = await chromium.launch();
+  // the flags give Chromium a software WebGL, for films drawn in 3D; they change nothing for the others
+  const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   page.on("pageerror", (e) => { console.error(e); process.exit(1); });
   await page.goto("file://" + path.resolve(film) + `?render&w=${W}&h=${H}` + (query ? "&" + query : ""));
@@ -56,7 +59,9 @@ if (!film || !out) { console.error("usage: node render.js <film.html> <out.mp4 |
     "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
     "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
   const total = Math.round(duration * FPS);
-  for (let f = 0; f < total; f++) {
+  const [pi, pn] = part ? part.split("/").map(Number) : [1, 1];
+  const f0 = Math.round(total * (pi - 1) / pn), f1 = Math.round(total * pi / pn);
+  for (let f = f0; f < f1; f++) {
     await page.evaluate((s) => window.seek(s), f / FPS);
     const shot = await page.screenshot({ type: "jpeg", quality: 96 });
     if (!ff.stdin.write(shot)) await new Promise((r) => ff.stdin.once("drain", r));
