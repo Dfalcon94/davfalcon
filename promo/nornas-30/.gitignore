@@ -1,2 +1,4 @@
 out/*.wav
 out/*.mid
+out/p3d-*
+out/*-silent.mp4
